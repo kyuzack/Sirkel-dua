@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SirkelDua — Pendamping Kesehatan Siklus Berdua</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            rosewarm: {
+              50: '#FFF5F5', 100: '#FFE8E8', 200: '#FFD0D0', 300: '#F5A3A3',
+              400: '#E57373', 500: '#D4575D', 600: '#B83F47', 700: '#912D35'
+            },
+            sagewarm: {
+              50: '#F4F7F4', 100: '#E5ECE5', 200: '#CBDACA', 300: '#A3BEA3',
+              400: '#769B77', 500: '#557B56', 600: '#3E5E40', 700: '#2E4630'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
+    .theme-transition { transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease; }
+    .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .pulse-soft { animation: pulseSoft 2.6s infinite; }
+    @keyframes pulseSoft { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+    .day-predicted { border: 2px dashed #D4575D; background-color: #FFF5F5; color: #B83F47; }
+    .day-recorded { background-color: #D4575D; color: #ffffff; }
+    .day-fertile { background-color: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+    .day-ovulation { background-color: #BBF7D0; color: #14532D; border: 2px solid #22C55E; font-weight: 700; }
+    .day-today { box-shadow: 0 0 0 2px #1e293b; }
+    @media print {
+      body { background: #ffffff !important; }
+      #app-header, #bottom-nav, .no-print, #toast, .fixed { display: none !important; }
+      #app-shell { max-width: 100% !important; box-shadow: none !important; background: #ffffff !important; }
+      #main-content { padding: 0 !important; overflow: visible !important; }
+      #print-report-area { display: block !important; }
+    }
+  </style>
+</head>
+<body class="bg-stone-100 text-stone-800 min-h-screen flex flex-col items-center theme-transition" id="app-body">
+
+  <div class="w-full max-w-md min-h-screen bg-[#FFFDFB] shadow-2xl flex flex-col relative overflow-x-hidden theme-transition" id="app-shell">
+
+    <!-- ONBOARDING OVERLAY -->
+    <div id="onboarding-screen" class="hidden flex-col min-h-screen bg-gradient-to-b from-[#FFF5F5] via-[#FFFDFB] to-[#F4F7F4] p-5 z-40"></div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div id="main-app-wrapper" class="hidden flex-col min-h-screen">
+      <header id="app-header" class="sticky top-0 z-30 bg-[#FFF5F5]/95 backdrop-blur-md border-b border-rosewarm-100 px-4 pt-3 pb-3 theme-transition">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <div id="brand-icon" class="w-9 h-9 rounded-2xl bg-rosewarm-500 text-white flex items-center justify-center shadow-sm theme-transition">
+              <i class="fa-solid fa-heart-pulse text-sm"></i>
+            </div>
+            <div>
+              <h1 class="text-base font-extrabold tracking-tight leading-tight text-stone-800">SirkelDua</h1>
+              <p class="text-[11px] font-medium text-stone-500 leading-tight" id="brand-subtitle">Pendamping siklus untuk berdua</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openModal('modal-disclaimer-info')" title="Info & Disclaimer Medis" class="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-stone-500 hover:text-stone-800 border border-stone-200 flex items-center justify-center transition">
+              <i class="fa-solid fa-circle-info text-xs"></i>
+            </button>
+            <button onclick="triggerLockScreen()" id="header-lock-btn" title="Kunci Aplikasi (PIN)" class="w-8 h-8 rounded-full bg-white/80 hover:bg-white text-stone-600 border border-stone-200 flex items-center justify-center transition">
+              <i class="fa-solid fa-lock text-xs"></i>
+            </button>
+          </div>
+        </div>
+        <div class="bg-white/90 p-1 rounded-2xl border border-stone-200/80 grid grid-cols-2 gap-1 shadow-inner">
+          <button id="switch-female" onclick="switchRole('female')" class="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+            <i class="fa-solid fa-venus"></i> Mode Perempuan
+          </button>
+          <button id="switch-partner" onclick="switchRole('partner')" class="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+            <i class="fa-solid fa-user-group"></i> Mode Pasangan
+            <span id="partner-ping-badge" class="hidden w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 px-4 pt-4 pb-24 overflow-y-auto" id="main-content"></main>
+      <nav id="bottom-nav" class="fixed bottom-0 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-2 z-30 theme-transition"></nav>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 w-[90%] max-w-sm">
+      <div class="bg-stone-800 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 justify-center text-center">
+        <i class="fa-solid fa-check-circle text-emerald-400"></i>
+        <span id="toast-msg">Tersimpan</span>
+      </div>
+    </div>
+
+    <!-- MODAL: PRATINJAU LAPORAN KESEHATAN / PDF -->
+    <div id="modal-report" class="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl fade-in space-y-3 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-stone-800 flex items-center gap-2">
+              <i class="fa-solid fa-file-pdf text-rosewarm-600"></i> Laporan Kesehatan
+            </h3>
+            <p class="text-[11px] text-stone-500">Pratinjau sebelum cetak / simpan PDF</p>
+          </div>
+          <button onclick="closeModal('modal-report')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <pre id="report-modal-preview" class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 text-[11px] text-stone-800 whitespace-pre-wrap leading-relaxed font-sans max-h-60 overflow-y-auto"></pre>
+        <p class="text-[10px] text-stone-500 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 leading-snug">
+          Jika dialog <strong>Cetak / PDF</strong> tidak muncul di pratinjau aplikasi, gunakan tombol <strong>Unduh HTML</strong> (lalu buka di browser dan cetak ke PDF) atau <strong>Salin Teks</strong>.
+        </p>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="tryPrintReport()" class="py-2.5 rounded-2xl bg-stone-800 hover:bg-stone-900 text-white text-[11px] font-bold flex items-center justify-center gap-1">
+            <i class="fa-solid fa-print"></i> Cetak/PDF
+          </button>
+          <button type="button" onclick="downloadReportHTML()" class="py-2.5 rounded-2xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white text-[11px] font-bold flex items-center justify-center gap-1">
+            <i class="fa-solid fa-download"></i> Unduh HTML
+          </button>
+          <button type="button" onclick="copyText(buildReportText(), 'Laporan disalin!')" class="py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1">
+            <i class="fa-regular fa-copy"></i> Salin
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: "AKU BUTUH..." -->
+    <div id="modal-need" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl fade-in">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-bold text-stone-800">Kirim Sinyal "Aku Butuh..."</h3>
+            <p class="text-xs text-stone-500">Pilih kebutuhan, tambah catatan opsional, lalu tekan Kirim</p>
+          </div>
+          <button onclick="closeModal('modal-need')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <button type="button" data-need="pelukan" onclick="selectNeedType('pelukan')" class="need-option-btn p-3.5 rounded-2xl border-2 border-rosewarm-500 bg-rosewarm-50 text-left transition flex flex-col gap-1">
+            <span class="w-9 h-9 rounded-xl bg-rosewarm-100 text-rosewarm-600 flex items-center justify-center text-lg"><i class="fa-solid fa-heart-circle-check"></i></span>
+            <span class="text-xs font-bold text-rosewarm-700 mt-0.5">Pelukan / Ditemani</span>
+            <span class="text-[11px] text-stone-500">Temani tanpa banyak tanya</span>
+          </button>
+          <button type="button" data-need="ruang" onclick="selectNeedType('ruang')" class="need-option-btn p-3.5 rounded-2xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-left transition flex flex-col gap-1">
+            <span class="w-9 h-9 rounded-xl bg-stone-200/80 text-stone-700 flex items-center justify-center text-lg"><i class="fa-solid fa-door-closed"></i></span>
+            <span class="text-xs font-bold text-stone-700 mt-0.5">Ruang Sendiri</span>
+            <span class="text-[11px] text-stone-500">Butuh waktu tenang sebentar</span>
+          </button>
+          <button type="button" data-need="makanan" onclick="selectNeedType('makanan')" class="need-option-btn p-3.5 rounded-2xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition flex flex-col gap-1">
+            <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg"><i class="fa-solid fa-mug-hot"></i></span>
+            <span class="text-xs font-bold text-amber-800 mt-0.5">Beli Makanan Favorit</span>
+            <span class="text-[11px] text-stone-500">Cokelat, minuman hangat, dll</span>
+          </button>
+          <button type="button" data-need="bantu_rumah" onclick="selectNeedType('bantu_rumah')" class="need-option-btn p-3.5 rounded-2xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-left transition flex flex-col gap-1">
+            <span class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-lg"><i class="fa-solid fa-hands-helping"></i></span>
+            <span class="text-xs font-bold text-sky-800 mt-0.5">Bantu Pekerjaan Rumah</span>
+            <span class="text-[11px] text-stone-500">Ambil alih pekerjaan rumah</span>
+          </button>
+        </div>
+        <input id="need-custom-note" type="text" placeholder="Catatan singkat opsional (misal: teh chamomile hangat ya)" class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5 mb-2.5 focus:outline-none focus:ring-2 focus:ring-rosewarm-300">
+        <button type="button" onclick="sendNeedPing(selectedNeedType)" class="w-full py-2.5 rounded-2xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-paper-plane"></i> Kirim Sinyal ke Pasangan
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL: CATAT TES KEHAMILAN -->
+    <div id="modal-preg-test" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-bold text-stone-800">Catat Hasil Tes Kehamilan</h3>
+            <p class="text-xs text-stone-500">Bersifat pribadi kecuali Anda mengizinkan berbagi</p>
+          </div>
+          <button onclick="closeModal('modal-preg-test')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="savePregnancyTest(event)" class="space-y-3.5">
+          <div>
+            <label for="pt-date" class="text-[11px] font-bold text-stone-600 block mb-1">Tanggal Tes</label>
+            <input type="date" id="pt-date" required class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5 bg-white">
+          </div>
+          <div>
+            <label for="pt-result" class="text-[11px] font-bold text-stone-600 block mb-1">Hasil Tes</label>
+            <select id="pt-result" onchange="updatePtGuidance()" required class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5 bg-white">
+              <option value="Belum Tes">Belum Tes</option>
+              <option value="Negatif">Negatif (1 garis)</option>
+              <option value="Samar">Samar (garis tipis / meragukan)</option>
+              <option value="Positif">Positif (2 garis jelas)</option>
+            </select>
+          </div>
+          <div id="pt-guidance-box" class="p-3 rounded-2xl text-[11px] leading-relaxed border bg-stone-50 border-stone-200 text-stone-600">Pilih hasil tes untuk melihat panduan langkah berikutnya.</div>
+          <div>
+            <label for="pt-note" class="text-[11px] font-bold text-stone-600 block mb-1">Catatan Opsional</label>
+            <input type="text" id="pt-note" placeholder="Misal: tes pagi hari, merek test pack..." class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5">
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="closeModal('modal-preg-test')" class="py-2.5 rounded-2xl bg-stone-100 text-stone-700 text-xs font-bold">Batal</button>
+            <button type="submit" class="py-2.5 rounded-2xl bg-rosewarm-500 text-white text-xs font-bold">Simpan Hasil</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: DETAIL TANGGAL KALENDER -->
+    <div id="modal-day" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl fade-in max-h-[85vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 id="modal-day-title" class="text-base font-bold text-stone-800">Tanggal</h3>
+            <p id="modal-day-subtitle" class="text-xs text-stone-500">Catatan harian</p>
+          </div>
+          <button onclick="closeModal('modal-day')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="modal-day-body"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: TAMBAH / EDIT QADHA -->
+    <div id="modal-qadha" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl fade-in max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 id="modal-qadha-title" class="text-base font-bold text-stone-800">Tambah Hari Qadha</h3>
+            <p class="text-xs text-stone-500">Atur tanggal terlewat, jenis, dan tanggal bayar puasa</p>
+          </div>
+          <button onclick="closeModal('modal-qadha')" class="w-8 h-8 rounded-full bg-stone-100 text-stone-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="qadha-form" onsubmit="saveQadhaEntry(event)" class="space-y-3.5">
+          <input type="hidden" id="qadha-id">
+          <div>
+            <label for="qadha-missed-date" class="text-[11px] font-bold text-stone-600 block mb-1">Tanggal Haid Terlewat / Batal Puasa</label>
+            <input type="date" id="qadha-missed-date" required class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5 bg-white">
+          </div>
+          <div>
+            <label for="qadha-reason" class="text-[11px] font-bold text-stone-600 block mb-1">Alasan / Jenis</label>
+            <select id="qadha-reason" onchange="onQadhaReasonChange()" class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5 bg-white">
+              <option value="Haid">Haid</option>
+              <option value="Istihadhah">Istihadhah / Flek</option>
+              <option value="Lainnya">Lainnya / Sakit</option>
+            </select>
+          </div>
+          <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-purple-50 border border-purple-200 cursor-pointer">
+            <input type="checkbox" id="qadha-is-istihadhah" onchange="onQadhaIstihadhahToggle()" class="mt-0.5 w-4 h-4 accent-purple-600 rounded">
+            <span class="text-[11px] text-purple-900 leading-snug"><strong>Tandai sebagai Istihadhah / Flek</strong><br><span class="text-purple-700">Tidak dihitung ke total wajib qadha puasa.</span></span>
+          </label>
+          <div>
+            <label for="qadha-status" class="text-[11px] font-bold text-stone-600 block mb-1">Status Qadha</label>
+            <select id="qadha-status" onchange="togglePaidDateField()" class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5 bg-white">
+              <option value="pending">Belum Diganti</option>
+              <option value="paid">Sudah Diganti</option>
+            </select>
+          </div>
+          <div id="qadha-paid-date-wrap" class="hidden">
+            <label for="qadha-paid-date" class="text-[11px] font-bold text-stone-600 block mb-1">Tanggal Bayar Qadha</label>
+            <input type="date" id="qadha-paid-date" class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5 bg-white">
+          </div>
+          <div>
+            <label for="qadha-note" class="text-[11px] font-bold text-stone-600 block mb-1">Catatan Opsional</label>
+            <input type="text" id="qadha-note" placeholder="Misal: Hari ke-2 Ramadan, flu berat, dll." class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5">
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button type="button" onclick="closeModal('modal-qadha')" class="py-2.5 rounded-2xl bg-stone-100 text-stone-700 text-xs font-bold">Batal</button>
+            <button type="submit" class="py-2.5 rounded-2xl bg-rosewarm-500 text-white text-xs font-bold">Simpan Catatan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: UBAH PIN -->
+    <div id="modal-pin-change" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl fade-in">
+        <h3 class="text-base font-bold text-stone-800 mb-1">Atur / Ubah PIN</h3>
+        <p class="text-xs text-stone-500 mb-4">Masukkan PIN baru 4–6 digit angka untuk mengunci aplikasi.</p>
+        <input id="new-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="PIN baru (4–6 digit)" class="w-full text-center tracking-widest text-sm font-bold border border-stone-200 rounded-xl px-3.5 py-2.5 mb-3">
+        <p id="new-pin-error" class="text-[11px] text-red-600 mb-2 hidden"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closeModal('modal-pin-change')" class="py-2.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold">Batal</button>
+          <button onclick="saveNewPin()" class="py-2.5 rounded-xl bg-rosewarm-500 text-white text-xs font-bold">Simpan PIN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: INFO & DISCLAIMER -->
+    <div id="modal-disclaimer-info" class="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl fade-in">
+        <div class="w-12 h-12 rounded-2xl bg-rosewarm-100 text-rosewarm-600 flex items-center justify-center text-xl mb-3">
+          <i class="fa-solid fa-shield-heart"></i>
+        </div>
+        <h3 class="text-base font-extrabold text-stone-800 mb-2">Informasi Penting & Privasi</h3>
+        <div class="space-y-2.5 text-xs text-stone-600 leading-relaxed mb-4">
+          <p><strong>Disclaimer Medis:</strong> Prediksi siklus adalah <strong>perkiraan matematis</strong> berdasarkan riwayat data Anda, bukan alat kontrasepsi atau diagnosis medis.</p>
+          <p><strong>Kendali Data (UU PDP):</strong> Perempuan memegang kendali penuh atas data yang dibagikan ke pasangan dan dapat menghapus seluruh data kapan saja.</p>
+        </div>
+        <button onclick="closeModal('modal-disclaimer-info')" class="w-full py-2.5 rounded-2xl bg-stone-800 text-white text-xs font-bold">Tutup</button>
+      </div>
+    </div>
+
+    <!-- MODAL: KONFIRMASI -->
+    <div id="modal-confirm" class="fixed inset-0 z-50 bg-stone-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl fade-in text-center">
+        <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xl mx-auto mb-3"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <h3 id="confirm-title" class="text-base font-bold text-stone-800 mb-1">Konfirmasi</h3>
+        <p id="confirm-desc" class="text-xs text-stone-500 mb-4 leading-relaxed">Yakin ingin melanjutkan?</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="closeModal('modal-confirm')" class="py-2.5 rounded-xl bg-stone-100 text-stone-700 text-xs font-bold">Batal</button>
+          <button id="confirm-yes-btn" class="py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">Ya, Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOCK SCREEN -->
+    <div id="lock-screen" class="fixed inset-0 z-50 bg-[#FFF5F5] hidden flex-col items-center justify-center p-6">
+      <div class="w-full max-w-xs text-center">
+        <div class="w-16 h-16 rounded-3xl bg-rosewarm-500 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-lg"><i class="fa-solid fa-lock"></i></div>
+        <h2 class="text-xl font-extrabold text-stone-800 mb-1">SirkelDua Terkunci</h2>
+        <p class="text-xs text-stone-500 mb-4">Masukkan PIN Anda untuk membuka aplikasi</p>
+        <div id="pin-display" class="text-2xl tracking-[0.5em] font-extrabold text-rosewarm-600 h-9 mb-2"></div>
+        <p id="pin-error" class="text-xs text-red-600 font-semibold h-4 mb-3"></p>
+        <div class="grid grid-cols-3 gap-3 max-w-[240px] mx-auto">
+          <button onclick="pinInput('1')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">1</button>
+          <button onclick="pinInput('2')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">2</button>
+          <button onclick="pinInput('3')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">3</button>
+          <button onclick="pinInput('4')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">4</button>
+          <button onclick="pinInput('5')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">5</button>
+          <button onclick="pinInput('6')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">6</button>
+          <button onclick="pinInput('7')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">7</button>
+          <button onclick="pinInput('8')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">8</button>
+          <button onclick="pinInput('9')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">9</button>
+          <button onclick="pinDelete()" class="h-14 rounded-2xl bg-stone-100 text-stone-600 flex items-center justify-center"><i class="fa-solid fa-delete-left"></i></button>
+          <button onclick="pinInput('0')" class="h-14 rounded-2xl bg-white shadow-sm border border-rosewarm-100 text-lg font-bold text-stone-800">0</button>
+          <button onclick="pinSubmit()" class="h-14 rounded-2xl bg-rosewarm-500 text-white text-xs font-bold flex items-center justify-center">Buka</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'sirkeldua_clean_v2';
+
+    function formatDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function addDays(dateStr, days) {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      return formatDate(d);
+    }
+    function diffDays(dateStrA, dateStrB) {
+      return Math.round((new Date(dateStrB + 'T00:00:00') - new Date(dateStrA + 'T00:00:00')) / 86400000);
+    }
+    function formatDateID(dateStr) {
+      if (!dateStr) return '-';
+      return new Date(dateStr + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    function generatePartnerCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+      return code;
+    }
+    function pickRandom(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function getEmptyState() {
+      return {
+        initialized: false,
+        disclaimerAccepted: false,
+        role: 'female',
+        femaleTab: 'home',
+        partnerTab: 'today',
+        pinEnabled: true,
+        pinCode: '1234',
+        partnerCode: generatePartnerCode(),
+        partnerConnected: false,
+        partnerNotifyEnabled: true,
+        avgCycleLength: 28,
+        avgPeriodLength: 5,
+        qadhaEnabled: false,
+        qadhaEntries: [],
+        pregnancyTests: [],
+        prepChecklist: { pad: false, snack: false, drink: false, compress: false },
+        partnerNotes: [],
+        partnerMessages: [],
+        partnerAcks: [],
+        femaleAcks: [],
+        qualityTimePlans: [],
+        sensitiveMode: false,
+        partnerDictionary: [],
+        privacy: {
+          sharePredictionAndPhase: true,
+          shareNotificationsAndPing: true,
+          shareDailySymptoms: false,
+          shareComfortKit: true,
+          shareLatePeriodStatus: false,
+          sharePregnancyTest: false
+        },
+        comfortKit: { snacks: '', drinks: '', padBrand: '', calming: '', avoid: '' },
+        cycles: [],
+        dailyLogs: {},
+        pings: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const empty = getEmptyState();
+          return {
+            ...empty,
+            ...parsed,
+            privacy: { ...empty.privacy, ...(parsed.privacy || {}) },
+            prepChecklist: { ...empty.prepChecklist, ...(parsed.prepChecklist || {}) },
+            partnerNotes: Array.isArray(parsed.partnerNotes) ? parsed.partnerNotes : [],
+            partnerMessages: Array.isArray(parsed.partnerMessages) ? parsed.partnerMessages : [],
+            partnerAcks: Array.isArray(parsed.partnerAcks) ? parsed.partnerAcks : [],
+            femaleAcks: Array.isArray(parsed.femaleAcks) ? parsed.femaleAcks : [],
+            qualityTimePlans: Array.isArray(parsed.qualityTimePlans) ? parsed.qualityTimePlans : [],
+            partnerDictionary: Array.isArray(parsed.partnerDictionary) ? parsed.partnerDictionary : [],
+            comfortKit: typeof parsed.comfortKit === 'string'
+              ? { ...empty.comfortKit, snacks: parsed.comfortKit }
+              : { ...empty.comfortKit, ...(parsed.comfortKit || {}) },
+            pregnancyTests: Array.isArray(parsed.pregnancyTests) ? parsed.pregnancyTests : []
+          };
+        }
+      } catch (e) { console.error(e); }
+      return getEmptyState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Failed to save state', e);
+      }
+    }
+
+    let state = loadState();
+    let onboardingStep = 1;
+    let calendarMonthOffset = 0;
+    let enteredPin = '';
+    let partnerGuideTab = null;
+    let selectedNeedType = 'pelukan';
+    let currentValidationQuote = '';
+
+    const VALIDATION_QUOTES = {
+      haid: [
+        'Aku di sini ya, nggak apa-apa kalau kamu lagi lemas. Istirahat aja.',
+        'Perutnya masih nyeri? Sini aku temani sambil kompres hangat ya.',
+        'Nggak usah dipaksain beresin apa-apa hari ini, istirahat dulu sayang.',
+        'Kamu udah kuat banget hari ini. Aku siap bawain minuman hangat kalau mau.',
+        'Kalau butuh tidur siang atau rebahan seharian, ambil waktumu ya.'
+      ],
+      pms: [
+        'Wajar kok kalau kamu merasa sensitif hari ini, aku dengerin kamu.',
+        'Nggak apa-apa kalau lagi capek sama banyak hal. Cerita aja kapan pun kamu siap.',
+        'Aku hargai banget perasaanmu hari ini, aku nggak ke mana-mana kok.',
+        'Kalau ada yang bikin kamu kepikiran, kita bahas pelan-pelan bareng ya.',
+        'Kamu nggak harus selalu baik-baik saja. Istirahat dulu ya sayang.'
+      ],
+      pemulihan: [
+        'Aku senang lihat kamu makin ceria dan berenergi lagi.',
+        'Terima kasih ya udah selalu jadi versi terbaikmu buat kita.',
+        'Mumpung badanmu lagi segar, mau jalan santai atau makan enak bareng?',
+        'Energi positifmu hari ini beneran bikin hariku ikut tenang.',
+        'Kamu kelihatan jauh lebih rileks hari ini, aku ikut senang!'
+      ]
+    };
+
+    function getValidationQuote(key) {
+      if (!currentValidationQuote) currentValidationQuote = pickRandom(VALIDATION_QUOTES[key] || VALIDATION_QUOTES.pemulihan);
+      return currentValidationQuote;
+    }
+
+    function refreshValidationQuote() {
+      const info = getCycleInfo();
+      const key = info.hasData ? getPhaseGuideKey(info.phase) : 'pemulihan';
+      const list = VALIDATION_QUOTES[key] || VALIDATION_QUOTES.pemulihan;
+      let next = pickRandom(list);
+      if (list.length > 1 && next === currentValidationQuote) {
+        next = list[(list.indexOf(currentValidationQuote) + 1) % list.length];
+      }
+      currentValidationQuote = next;
+      render();
+    }
+
+    function selectNeedType(type) {
+      selectedNeedType = type;
+      document.querySelectorAll('.need-option-btn').forEach(btn => {
+        if (btn.dataset.need === type) {
+          btn.classList.add('border-2', 'border-rosewarm-500', 'ring-2', 'ring-rosewarm-200');
+          btn.classList.remove('border', 'border-stone-200', 'border-amber-200', 'border-sky-200');
+        } else {
+          btn.classList.remove('border-2', 'border-rosewarm-500', 'ring-2', 'ring-rosewarm-200');
+          btn.classList.add('border');
+          if (btn.dataset.need === 'pelukan') btn.classList.add('border-rosewarm-200');
+          if (btn.dataset.need === 'ruang') btn.classList.add('border-stone-200');
+          if (btn.dataset.need === 'makanan') btn.classList.add('border-amber-200');
+          if (btn.dataset.need === 'bantu_rumah') btn.classList.add('border-sky-200');
+        }
+      });
+    }
+
+    function copyText(text, msg = 'Disalin!') {
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast(msg);
+    }
+
+    function toggleSensitiveMode() {
+      state.sensitiveMode = !state.sensitiveMode;
+      saveState();
+      render();
+      showToast(state.sensitiveMode ? 'Mode Sensitif aktif' : 'Mode Sensitif dimatikan');
+    }
+
+    function addDictionaryEntry() {
+      const triggerEl = document.getElementById('dict-trigger');
+      const meaningEl = document.getElementById('dict-meaning');
+      const trigger = (triggerEl?.value || '').trim();
+      const meaning = (meaningEl?.value || '').trim();
+      if (!trigger || !meaning) return showToast('Isi kode dan artinya dulu ya.');
+      if (!Array.isArray(state.partnerDictionary)) state.partnerDictionary = [];
+      state.partnerDictionary.unshift({ id: 'd_' + Date.now(), trigger, meaning });
+      triggerEl.value = '';
+      meaningEl.value = '';
+      saveState();
+      render();
+      showToast('Kamus "Bahasa Aku" ditambahkan');
+    }
+
+    function deleteDictionaryEntry(id) {
+      state.partnerDictionary = (state.partnerDictionary || []).filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    function dismissPartnerAck(id) {
+      state.partnerAcks = (state.partnerAcks || []).filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    function dismissFemaleAck(id) {
+      state.femaleAcks = (state.femaleAcks || []).filter(x => x.id !== id);
+      saveState();
+      render();
+    }
+
+    // ONBOARDING
+    function renderOnboarding() {
+      const screen = document.getElementById('onboarding-screen');
+      const mainApp = document.getElementById('main-app-wrapper');
+      if (state.initialized) {
+        screen.classList.add('hidden'); screen.classList.remove('flex');
+        mainApp.classList.remove('hidden'); mainApp.classList.add('flex');
+        return;
+      }
+      mainApp.classList.add('hidden'); mainApp.classList.remove('flex');
+      screen.classList.remove('hidden'); screen.classList.add('flex');
+
+      const headerBrand = `
+        <div class="flex items-center gap-2.5 mb-6 pt-2">
+          <div class="w-10 h-10 rounded-2xl bg-rosewarm-500 text-white flex items-center justify-center shadow-md"><i class="fa-solid fa-heart-pulse"></i></div>
+          <div><h1 class="text-lg font-extrabold text-stone-800 leading-tight">SirkelDua</h1><p class="text-[11px] font-medium text-stone-500">Pendamping kesehatan siklus berdua</p></div>
+        </div>`;
+
+      if (onboardingStep === 1) {
+        screen.innerHTML = `${headerBrand}
+          <div class="bg-white rounded-3xl p-5 border border-rosewarm-100 shadow-sm space-y-4 my-auto fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rosewarm-50 text-rosewarm-600 flex items-center justify-center text-xl"><i class="fa-solid fa-shield-heart"></i></div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-rosewarm-500">Langkah 1 dari 3</span>
+              <h2 class="text-lg font-extrabold text-stone-800 mt-0.5">Selamat Datang & Disclaimer Medis</h2>
+              <p class="text-xs text-stone-600 mt-1.5 leading-relaxed">SirkelDua membantu Anda mencatat siklus menstruasi, qadha puasa, serta berkoordinasi dengan pasangan secara aman dan privat.</p>
+            </div>
+            <label class="flex items-start gap-3 p-3.5 rounded-2xl bg-rosewarm-50/70 border border-rosewarm-200 cursor-pointer">
+              <input id="ob-disclaimer-check" type="checkbox" onchange="document.getElementById('ob-step1-btn').disabled = !this.checked" class="mt-0.5 w-4 h-4 accent-rosewarm-500 rounded shrink-0">
+              <span class="text-xs text-stone-700 leading-relaxed">Saya memahami bahwa prediksi siklus adalah perkiraan matematis, bukan alat kontrasepsi atau diagnosis medis.</span>
+            </label>
+            <button id="ob-step1-btn" disabled onclick="state.disclaimerAccepted = true; onboardingStep = 2; renderOnboarding();" class="w-full py-3 rounded-2xl bg-rosewarm-500 hover:bg-rosewarm-600 disabled:bg-stone-300 text-white text-xs font-bold shadow-sm transition">Lanjutkan</button>
+          </div>`;
+      } else if (onboardingStep === 2) {
+        screen.innerHTML = `${headerBrand}
+          <div class="space-y-4 my-auto fade-in">
+            <div class="px-1"><span class="text-[10px] font-bold uppercase tracking-wider text-rosewarm-500">Langkah 2 dari 3</span><h2 class="text-lg font-extrabold text-stone-800 mt-0.5">Pilih Peran Anda</h2></div>
+            <button onclick="onboardingStep = 3; renderOnboarding();" class="w-full bg-white hover:bg-rosewarm-50 border-2 border-rosewarm-200 rounded-3xl p-4 text-left shadow-sm flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-rosewarm-500 text-white flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-venus"></i></div>
+              <div class="flex-1"><h3 class="text-sm font-extrabold text-stone-800">Saya Pengguna Utama (Perempuan)</h3><p class="text-[11px] text-stone-500 mt-0.5">Catat siklus haid, gejala harian, qadha puasa, dan atur privasi.</p></div>
+              <i class="fa-solid fa-chevron-right text-rosewarm-400"></i>
+            </button>
+            <button onclick="onboardingStep = 4; renderOnboarding();" class="w-full bg-white hover:bg-sagewarm-50 border-2 border-sagewarm-200 rounded-3xl p-4 text-left shadow-sm flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-sagewarm-500 text-white flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-user-group"></i></div>
+              <div class="flex-1"><h3 class="text-sm font-extrabold text-stone-800">Saya Pasangan</h3><p class="text-[11px] text-stone-500 mt-0.5">Masukkan kode undangan 6 digit untuk terhubung & mendukung.</p></div>
+              <i class="fa-solid fa-chevron-right text-sagewarm-400"></i>
+            </button>
+            <button onclick="onboardingStep = 1; renderOnboarding();" class="w-full py-2.5 text-xs font-bold text-stone-500">Kembali</button>
+          </div>`;
+      } else if (onboardingStep === 3) {
+        const today = formatDate(new Date());
+        screen.innerHTML = `${headerBrand}
+          <form onsubmit="completeFemaleSetup(event)" class="bg-white rounded-3xl p-5 border border-rosewarm-100 shadow-sm space-y-3.5 my-auto fade-in">
+            <div><span class="text-[10px] font-bold uppercase tracking-wider text-rosewarm-500">Langkah 3 dari 3</span><h2 class="text-lg font-extrabold text-stone-800 mt-0.5">Setup Awal Siklus</h2></div>
+            <div><label class="text-[11px] font-bold text-stone-600 block mb-1">Hari Pertama Haid Terakhir (HPHT)</label><input type="date" id="ob-last-period" max="${today}" required class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5"></div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="text-[11px] font-bold text-stone-600 block mb-1">Lama Haid (hari)</label><input type="number" id="ob-period-len" value="5" min="1" max="15" required class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5"></div>
+              <div><label class="text-[11px] font-bold text-stone-600 block mb-1">Panjang Siklus (hari)</label><input type="number" id="ob-cycle-len" value="28" min="18" max="60" required class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5"></div>
+            </div>
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-50 border border-amber-200 cursor-pointer">
+              <input type="checkbox" id="ob-qadha-opt" class="mt-0.5 w-4 h-4 accent-amber-600 rounded">
+              <span class="text-[11px] text-amber-900"><strong>Aktifkan Tracker Qadha Puasa</strong> (opsional)</span>
+            </label>
+            <div><label class="text-[11px] font-bold text-stone-600 block mb-1">Buat PIN Keamanan (4–6 digit)</label><input type="password" id="ob-pin" inputmode="numeric" maxlength="6" placeholder="Default: 1234" class="w-full text-xs border border-stone-200 rounded-xl px-3.5 py-2.5"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="onboardingStep = 2; renderOnboarding();" class="py-3 rounded-2xl bg-stone-100 text-stone-700 text-xs font-bold">Kembali</button>
+              <button type="submit" class="py-3 rounded-2xl bg-rosewarm-500 text-white text-xs font-bold">Mulai Gunakan</button>
+            </div>
+          </form>`;
+      } else {
+        screen.innerHTML = `${headerBrand}
+          <form onsubmit="completePartnerSetup(event)" class="bg-white rounded-3xl p-5 border border-sagewarm-200 shadow-sm space-y-4 my-auto fade-in">
+            <div><span class="text-[10px] font-bold uppercase tracking-wider text-sagewarm-600">Langkah 3 dari 3</span><h2 class="text-lg font-extrabold text-stone-800 mt-0.5">Hubungkan dengan Pasangan</h2></div>
+            <div><label class="text-[11px] font-bold text-stone-600 block mb-1">Kode Undangan (6 Digit)</label><input type="text" id="ob-partner-code" maxlength="6" required placeholder="Contoh: A7K9M2" class="w-full text-center uppercase tracking-[0.3em] text-base font-extrabold border border-stone-200 rounded-xl px-3.5 py-3"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="onboardingStep = 2; renderOnboarding();" class="py-3 rounded-2xl bg-stone-100 text-stone-700 text-xs font-bold">Kembali</button>
+              <button type="submit" class="py-3 rounded-2xl bg-sagewarm-500 text-white text-xs font-bold">Terhubung</button>
+            </div>
+          </form>`;
+      }
+    }
+
+    function completeFemaleSetup(e) {
+      e.preventDefault();
+      const lastPeriod = document.getElementById('ob-last-period').value;
+      const periodLen = Math.max(1, Math.min(15, parseInt(document.getElementById('ob-period-len').value, 10) || 5));
+      const cycleLen = Math.max(18, Math.min(60, parseInt(document.getElementById('ob-cycle-len').value, 10) || 28));
+      const pinVal = document.getElementById('ob-pin').value.trim();
+      const endStr = addDays(lastPeriod, periodLen - 1);
+      const today = formatDate(new Date());
+      state.avgPeriodLength = periodLen;
+      state.avgCycleLength = cycleLen;
+      state.qadhaEnabled = document.getElementById('ob-qadha-opt').checked;
+      state.pinCode = /^\d{4,6}$/.test(pinVal) ? pinVal : '1234';
+      state.initialized = true;
+      state.role = 'female';
+      state.cycles = [{ id: 'c_' + Date.now(), startDate: lastPeriod, endDate: endStr <= today ? endStr : null, isIstihadhah: false }];
+      saveState(); render(); showToast('Selamat datang di SirkelDua!');
+    }
+
+    function completePartnerSetup(e) {
+      e.preventDefault();
+      const code = document.getElementById('ob-partner-code').value.trim().toUpperCase();
+      if (code.length !== 6) return showToast('Kode undangan harus 6 karakter.');
+      state.partnerCode = code; state.partnerConnected = true; state.role = 'partner'; state.initialized = true;
+      saveState(); render(); showToast('Berhasil terhubung dengan kode ' + code);
+    }
+
+    function getCycleInfo() {
+      const today = formatDate(new Date());
+      const sorted = [...state.cycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const latest = sorted[sorted.length - 1];
+      if (!latest) return { hasData: false, cycleDay: 0, phase: 'Belum Ada Data', phaseDesc: 'Tekan tombol "Mulai Haid Hari Ini" untuk mulai mencatat.', daysUntilNext: null, nextPeriodStart: null, isOngoing: false, isLate: false, lateDays: 0 };
+
+      const isOngoing = !latest.endDate;
+      const cycleDay = Math.max(1, diffDays(latest.startDate, today) + 1);
+      const nextPeriodStart = addDays(latest.startDate, state.avgCycleLength);
+      const daysUntilNext = diffDays(today, nextPeriodStart);
+      const isLate = !isOngoing && daysUntilNext < 0;
+      const lateDays = isLate ? Math.abs(daysUntilNext) : 0;
+
+      let phase = 'Folikuler';
+      let phaseDesc = 'Energi mulai meningkat. Waktu yang baik untuk aktivitas produktif.';
+      if (isOngoing) {
+        phase = 'Menstruasi';
+        phaseDesc = 'Tubuh sedang bekerja keras. Perbanyak istirahat, air hangat, dan nutrisi.';
+      } else if (isLate) {
+        phase = 'Menunggu';
+        phaseDesc = 'Siklus melewati perkiraan tanggal mulai. Riwayat sebelumnya tetap aman.';
+      } else if (cycleDay >= state.avgCycleLength - 16 && cycleDay <= state.avgCycleLength - 12) {
+        phase = 'Ovulasi';
+        phaseDesc = 'Perkiraan masa subur puncak. Energi dan suasana hati biasanya lebih stabil.';
+      } else if (cycleDay > state.avgCycleLength - 12) {
+        phase = 'Luteal';
+        phaseDesc = 'Menjelang haid berikutnya. Energi bisa menurun dan tubuh butuh kenyamanan ekstra.';
+      }
+      return { hasData: true, latest, cycleDay, phase, phaseDesc, daysUntilNext, nextPeriodStart, isOngoing, isLate, lateDays, fertileStart: addDays(nextPeriodStart, -16), fertileEnd: addDays(nextPeriodStart, -12), ovulationDay: addDays(nextPeriodStart, -14) };
+    }
+
+    function getDayStatus(dateStr) {
+      const today = formatDate(new Date());
+      for (const c of state.cycles) { if (dateStr >= c.startDate && dateStr <= (c.endDate || today)) return 'recorded'; }
+      const info = getCycleInfo();
+      if (info.hasData && info.nextPeriodStart) {
+        if (dateStr >= info.nextPeriodStart && dateStr <= addDays(info.nextPeriodStart, state.avgPeriodLength - 1)) return 'predicted';
+        if (dateStr === info.ovulationDay) return 'ovulation';
+        if (dateStr >= info.fertileStart && dateStr <= info.fertileEnd) return 'fertile';
+      }
+      return 'normal';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('opacity-0', 'pointer-events-none'); t.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.classList.add('opacity-0', 'pointer-events-none'); t.classList.remove('opacity-100'); }, 2400);
+    }
+    function openModal(id) { const m = document.getElementById(id); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
+    function closeModal(id) { const m = document.getElementById(id); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
+    function showConfirm(title, desc, onYes) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      document.getElementById('confirm-yes-btn').onclick = () => { closeModal('modal-confirm'); onYes(); };
+      openModal('modal-confirm');
+    }
+    function triggerLockScreen() { enteredPin = ''; updatePinDisplay(); document.getElementById('pin-error').textContent = ''; const ls = document.getElementById('lock-screen'); ls.classList.remove('hidden'); ls.classList.add('flex'); }
+    function pinInput(num) { if (enteredPin.length < 6) { enteredPin += num; updatePinDisplay(); if (enteredPin === (state.pinCode || '1234')) pinSubmit(); } }
+    function pinDelete() { enteredPin = enteredPin.slice(0, -1); updatePinDisplay(); }
+    function updatePinDisplay() { document.getElementById('pin-display').textContent = '•'.repeat(enteredPin.length); }
+    function pinSubmit() {
+      if (enteredPin === (state.pinCode || '1234')) { const ls = document.getElementById('lock-screen'); ls.classList.add('hidden'); ls.classList.remove('flex'); showToast('Aplikasi terbuka'); }
+      else { document.getElementById('pin-error').textContent = 'PIN salah.'; enteredPin = ''; updatePinDisplay(); }
+    }
+    function openPinChangeModal() { document.getElementById('new-pin-input').value = ''; document.getElementById('new-pin-error').classList.add('hidden'); openModal('modal-pin-change'); }
+    function saveNewPin() {
+      const val = document.getElementById('new-pin-input').value.trim();
+      if (!/^\d{4,6}$/.test(val)) { const e = document.getElementById('new-pin-error'); e.textContent = 'PIN harus 4–6 digit angka.'; e.classList.remove('hidden'); return; }
+      state.pinCode = val; saveState(); closeModal('modal-pin-change'); showToast('PIN disimpan');
+    }
+
+    function switchRole(role) { state.role = role; saveState(); render(); }
+    function switchFemaleTab(tab) { state.femaleTab = tab; saveState(); render(); }
+    function switchPartnerTab(tab) { state.partnerTab = tab; saveState(); render(); }
+
+    function applyTheme() {
+      const header = document.getElementById('app-header'), shell = document.getElementById('app-shell');
+      const icon = document.getElementById('brand-icon'), subtitle = document.getElementById('brand-subtitle');
+      const swF = document.getElementById('switch-female'), swP = document.getElementById('switch-partner');
+      const badge = document.getElementById('partner-ping-badge');
+      if (state.pings.filter(p => p.status === 'active').length > 0 && state.role === 'female') badge.classList.remove('hidden');
+      else badge.classList.add('hidden');
+
+      if (state.role === 'female') {
+        header.className = 'sticky top-0 z-30 bg-[#FFF5F5]/95 backdrop-blur-md border-b border-rosewarm-100 px-4 pt-3 pb-3 theme-transition';
+        shell.className = 'w-full max-w-md min-h-screen bg-[#FFFDFB] shadow-2xl flex flex-col relative overflow-x-hidden theme-transition';
+        icon.className = 'w-9 h-9 rounded-2xl bg-rosewarm-500 text-white flex items-center justify-center shadow-sm theme-transition';
+        subtitle.textContent = 'Ruang pribadi & siklusmu';
+        swF.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all bg-rosewarm-500 text-white shadow-sm';
+        swP.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-stone-500 hover:text-stone-700';
+      } else {
+        header.className = 'sticky top-0 z-30 bg-[#F4F7F4]/95 backdrop-blur-md border-b border-sagewarm-200 px-4 pt-3 pb-3 theme-transition';
+        shell.className = 'w-full max-w-md min-h-screen bg-[#FAFCFA] shadow-2xl flex flex-col relative overflow-x-hidden theme-transition';
+        icon.className = 'w-9 h-9 rounded-2xl bg-sagewarm-500 text-white flex items-center justify-center shadow-sm theme-transition';
+        subtitle.textContent = 'Dashboard empati pasangan';
+        swP.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all bg-sagewarm-500 text-white shadow-sm';
+        swF.className = 'py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all text-stone-500 hover:text-stone-700';
+      }
+    }
+
+    function render() {
+      renderOnboarding();
+      if (!state.initialized) return;
+      applyTheme();
+      const main = document.getElementById('main-content');
+      const nav = document.getElementById('bottom-nav');
+      if (state.role === 'female') {
+        nav.innerHTML = `<div class="grid grid-cols-4 gap-1">
+          ${navBtn('home', 'fa-house', 'Beranda', state.femaleTab === 'home', 'rosewarm', 'switchFemaleTab')}
+          ${navBtn('calendar', 'fa-calendar-days', 'Kalender', state.femaleTab === 'calendar', 'rosewarm', 'switchFemaleTab')}
+          ${navBtn('qadha', 'fa-moon', 'Catatan & Qadha', state.femaleTab === 'qadha', 'rosewarm', 'switchFemaleTab')}
+          ${navBtn('privacy', 'fa-shield-halved', 'Pasangan', state.femaleTab === 'privacy', 'rosewarm', 'switchFemaleTab')}
+        </div>`;
+        if (state.femaleTab === 'home') main.innerHTML = renderFemaleHome();
+        else if (state.femaleTab === 'calendar') main.innerHTML = renderCalendarView('female');
+        else if (state.femaleTab === 'qadha') main.innerHTML = renderFemaleQadha();
+        else main.innerHTML = renderFemalePrivacy();
+      } else {
+        nav.innerHTML = `<div class="grid grid-cols-3 gap-1">
+          ${navBtn('today', 'fa-heart', 'Hari Ini', state.partnerTab === 'today', 'sagewarm', 'switchPartnerTab')}
+          ${navBtn('calendar', 'fa-calendar-days', 'Kalender', state.partnerTab === 'calendar', 'sagewarm', 'switchPartnerTab')}
+          ${navBtn('settings', 'fa-gear', 'Pengaturan', state.partnerTab === 'settings', 'sagewarm', 'switchPartnerTab')}
+        </div>`;
+        if (state.partnerTab === 'today') main.innerHTML = renderPartnerToday();
+        else if (state.partnerTab === 'calendar') main.innerHTML = renderCalendarView('partner');
+        else main.innerHTML = renderPartnerSettings();
+      }
+    }
+
+    function navBtn(key, icon, label, active, color, fn) {
+      const cls = active ? (color === 'rosewarm' ? 'text-rosewarm-600 bg-rosewarm-50 font-bold' : 'text-sagewarm-600 bg-sagewarm-50 font-bold') : 'text-stone-400 hover:text-stone-600';
+      return `<button onclick="${fn}('${key}')" class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition ${cls}"><i class="fa-solid ${icon} text-sm mb-1"></i><span class="text-[10px] leading-none truncate max-w-full">${label}</span></button>`;
+    }
+
+    // MODE PEREMPUAN: BERANDA
+    function openPregTestModal() { document.getElementById('pt-date').value = formatDate(new Date()); document.getElementById('pt-result').value = 'Belum Tes'; document.getElementById('pt-note').value = ''; updatePtGuidance(); openModal('modal-preg-test'); }
+    function getPtGuidanceText(result, lateDays = 0) {
+      if (result === 'Positif') return { cls: 'bg-emerald-50 border-emerald-200 text-emerald-900', text: 'Pertimbangkan konsultasi dengan dokter kandungan atau bidan untuk konfirmasi awal.' };
+      if (result === 'Samar') return { cls: 'bg-amber-50 border-amber-200 text-amber-900', text: 'Coba ulangi tes 2–3 hari lagi menggunakan urin pagi hari.' };
+      if (result === 'Negatif') return { cls: 'bg-sky-50 border-sky-200 text-sky-900', text: lateDays > 7 ? 'Sudah telat lebih dari 7 hari, pertimbangkan periksa ke dokter/bidan.' : 'Tetap tenang, telat haid dapat dipicu stres atau kelelahan.' };
+      return { cls: 'bg-stone-50 border-stone-200 text-stone-600', text: 'Belum melakukan tes.' };
+    }
+    function updatePtGuidance() { const g = getPtGuidanceText(document.getElementById('pt-result').value, getCycleInfo().lateDays); const b = document.getElementById('pt-guidance-box'); b.className = `p-3 rounded-2xl text-[11px] leading-relaxed border ${g.cls}`; b.textContent = g.text; }
+    function savePregnancyTest(e) {
+      e.preventDefault();
+      state.pregnancyTests.unshift({ id: 'pt_' + Date.now(), date: document.getElementById('pt-date').value, result: document.getElementById('pt-result').value, note: document.getElementById('pt-note').value.trim() });
+      saveState(); closeModal('modal-preg-test'); showToast('Hasil tes tersimpan'); render();
+    }
+    function deletePregnancyTest(id) {
+      showConfirm('Hapus Catatan Tes?', 'Riwayat tes kehamilan ini akan dihapus.', () => { state.pregnancyTests = state.pregnancyTests.filter(x => x.id !== id); saveState(); render(); });
+    }
+
+    function renderFemaleHome() {
+      const today = formatDate(new Date());
+      const info = getCycleInfo();
+      const log = state.dailyLogs[today] || { flow: '', pain: '', mood: '', sleep: '', energy: '', socialNeed: '', symptoms: [] };
+      const recentTests = [...(state.pregnancyTests || [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+      const symptomsList = ['Kram Perut', 'Sakit Kepala', 'Pegal Pinggang', 'Kembung', 'Mual', 'Jerawat'];
+      const incomingMessages = (state.partnerMessages || []).filter(m => m.status === 'active');
+      const partnerAcks = state.partnerAcks || [];
+
+      let countdownText = 'Belum ada catatan haid', circleBorder = 'border-rosewarm-200', phaseColor = 'text-rosewarm-500';
+      if (info.hasData) {
+        if (info.isOngoing) countdownText = 'Sedang berlangsung';
+        else if (info.isLate) { countdownText = `Terlambat ${info.lateDays} hari`; circleBorder = 'border-amber-300'; phaseColor = 'text-amber-600'; }
+        else if (info.daysUntilNext > 0) countdownText = `Diperkirakan ${info.daysUntilNext} hari lagi`;
+        else countdownText = 'Diperkirakan mulai hari ini';
+      }
+
+      return `<div class="space-y-4 fade-in">
+        ${partnerAcks.length > 0 ? partnerAcks.map(a => `
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-3xl p-4 shadow-sm space-y-2 fade-in">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Respon Pasangan • ${a.time}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">${a.pingTitle}</span>
+            </div>
+            <p class="text-xs text-stone-800 font-medium leading-relaxed bg-white/80 p-3 rounded-2xl">"${a.reply}"</p>
+            <button onclick="dismissPartnerAck('${a.id}')" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Oke, Tutup</button>
+          </div>
+        `).join('') : ''}
+
+        ${incomingMessages.length > 0 ? incomingMessages.map(m => `
+          <div class="bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-200 rounded-3xl p-4 shadow-sm space-y-2 fade-in">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600"><i class="fa-solid fa-heart mr-1"></i> Pesan Manis dari Pasangan • ${m.time}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-rose-600 border border-rose-200">${m.title}</span>
+            </div>
+            <p class="text-xs text-stone-800 font-medium leading-relaxed bg-white/80 p-3 rounded-2xl">"${m.text}"</p>
+            <button onclick="dismissPartnerMessage('${m.id}')" class="w-full py-2 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i> Terima Kasih, Sudah Dibaca</button>
+          </div>
+        `).join('') : ''}
+
+        <div class="bg-gradient-to-br from-rosewarm-50 via-white to-orange-50 rounded-3xl p-5 border border-rosewarm-100 shadow-sm text-center">
+          <div class="w-44 h-44 mx-auto rounded-full bg-white border-[6px] ${circleBorder} shadow-inner flex flex-col items-center justify-center p-4 mb-4 pulse-soft">
+            <span class="text-[11px] font-bold uppercase tracking-wider ${phaseColor} mb-0.5">${info.phase}</span>
+            <span class="text-4xl font-extrabold text-stone-800 leading-none mb-1">${info.hasData ? 'Hari ' + info.cycleDay : '—'}</span>
+            <span class="text-[11px] font-semibold ${info.isLate ? 'text-amber-700' : 'text-stone-500'} leading-tight">${countdownText}</span>
+          </div>
+          <p class="text-xs text-stone-600 mb-4 px-2">${info.phaseDesc}</p>
+          <button onclick="togglePeriodToday()" class="w-full py-3 rounded-2xl font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 ${info.isOngoing ? 'bg-stone-800 text-white hover:bg-stone-900' : 'bg-rosewarm-500 text-white hover:bg-rosewarm-600'}">
+            <i class="fa-solid ${info.isOngoing ? 'fa-check' : 'fa-droplet'}"></i> ${info.isOngoing ? 'Selesai Haid' : 'Mulai Haid Hari Ini'}
+          </button>
+        </div>
+
+        <button onclick="toggleSensitiveMode()" class="w-full rounded-3xl p-3.5 flex items-center justify-between shadow-sm border transition ${state.sensitiveMode ? 'bg-amber-100 border-amber-300' : 'bg-white border-stone-200 hover:bg-amber-50/50'}">
+          <div class="flex items-center gap-3 text-left">
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-base ${state.sensitiveMode ? 'bg-amber-500 text-white' : 'bg-amber-100 text-amber-700'}"><i class="fa-solid fa-cloud-sun"></i></div>
+            <div>
+              <h3 class="text-xs font-extrabold ${state.sensitiveMode ? 'text-amber-900' : 'text-stone-800'}">Mode Sensitif ${state.sensitiveMode ? '• AKTIF' : ''}</h3>
+              <p class="text-[10px] ${state.sensitiveMode ? 'text-amber-800' : 'text-stone-500'}">Lagi butuh ketenangan — tunda topik berat dulu ya</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${state.sensitiveMode ? 'bg-amber-600 text-white' : 'bg-stone-100 text-stone-600'}">${state.sensitiveMode ? 'ON' : 'OFF'}</span>
+        </button>
+
+        <button onclick="openModal('modal-need')" class="w-full bg-white border-2 border-dashed border-rosewarm-300 hover:bg-rosewarm-50/50 rounded-3xl p-4 flex items-center justify-between shadow-sm">
+          <div class="flex items-center gap-3 text-left">
+            <div class="w-11 h-11 rounded-2xl bg-rosewarm-100 text-rosewarm-600 flex items-center justify-center text-lg"><i class="fa-solid fa-hand-holding-heart"></i></div>
+            <div><h3 class="text-sm font-bold text-stone-800">Aku Butuh...</h3><p class="text-[11px] text-stone-500">Kirim sinyal cepat ke Mode Pasangan</p></div>
+          </div>
+          <i class="fa-solid fa-chevron-right text-rosewarm-400"></i>
+        </button>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-stone-800">Catat Cepat Hari Ini</h3>
+            <span class="text-[11px] font-medium text-stone-400">${formatDateID(today)}</span>
+          </div>
+          <div><label class="text-[11px] font-bold text-stone-500 block mb-1.5">Volume Darah</label><div class="grid grid-cols-4 gap-1.5">${['tidak','sedikit','sedang','banyak'].map(v => chipBtn(v[0].toUpperCase()+v.slice(1), log.flow === v, `updateDailyLog('flow','${v}')`)).join('')}</div></div>
+          <div><label class="text-[11px] font-bold text-stone-500 block mb-1.5">Tingkat Nyeri / Kram</label><div class="grid grid-cols-4 gap-1.5">${['tidak','ringan','sedang','berat'].map(v => chipBtn(v[0].toUpperCase()+v.slice(1), log.pain === v, `updateDailyLog('pain','${v}')`)).join('')}</div></div>
+          <div><label class="text-[11px] font-bold text-stone-500 block mb-1.5">Suasana Hati</label><div class="grid grid-cols-4 gap-1.5">${['Tenang','Lelah','Sensitif','Cemas'].map(v => chipBtn(v, log.mood === v, `updateDailyLog('mood','${v}')`)).join('')}</div></div>
+          <div><label class="text-[11px] font-bold text-stone-500 block mb-1.5">Kualitas Tidur</label><div class="grid grid-cols-3 gap-1.5">${['Nyenyak','Cukup','Kurang'].map(v => chipBtn(v, log.sleep === v, `updateDailyLog('sleep','${v}')`)).join('')}</div></div>
+          <hr class="border-stone-100">
+          <div><label class="text-[11px] font-bold text-stone-500 block mb-1.5">Tingkat Energi</label><div class="grid grid-cols-3 gap-1.5">${['Rendah','Sedang','Tinggi'].map(v => chipBtn(v, log.energy === v, `updateDailyLog('energy','${v}')`)).join('')}</div></div>
+          <div><label class="text-[11px] font-bold text-stone-500 block mb-1.5">Kebutuhan Sosial / Interaksi</label><div class="grid grid-cols-3 gap-1.5">${['Ingin Ditemani','Santai','Butuh Ruang'].map(v => chipBtn(v, log.socialNeed === v, `updateDailyLog('socialNeed','${v}')`)).join('')}</div></div>
+          <div><label class="text-[11px] font-bold text-stone-500 block mb-1.5">Gejala Spesifik</label><div class="flex flex-wrap gap-1.5">${symptomsList.map(s => chipBtn(s, (log.symptoms || []).includes(s), `toggleSymptom('${s}')`)).join('')}</div></div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-vial-circle-check"></i></div>
+              <div><h3 class="text-sm font-bold text-stone-800">Tes Kehamilan</h3><p class="text-[11px] text-stone-500">Privat kecuali Anda izinkan berbagi</p></div>
+            </div>
+            <button onclick="openPregTestModal()" class="py-1.5 px-3 rounded-xl bg-teal-600 text-white text-[11px] font-bold">+ Catat</button>
+          </div>
+          ${recentTests.length === 0 ? `<p class="text-[11px] text-stone-400 bg-stone-50 border border-dashed border-stone-200 rounded-2xl p-3 text-center">Belum ada catatan tes kehamilan.</p>` : recentTests.map(t => `<div class="p-3 rounded-2xl border border-stone-200 bg-stone-50/70 flex items-center justify-between"><div><span class="text-xs font-bold text-stone-800">${formatDateID(t.date)} — ${t.result}</span>${t.note ? `<p class="text-[11px] text-stone-500">${t.note}</p>` : ''}</div><button onclick="deletePregnancyTest('${t.id}')" class="text-stone-400 hover:text-red-500"><i class="fa-solid fa-trash-can text-xs"></i></button></div>`).join('')}
+        </div>
+      </div>`;
+    }
+
+    function chipBtn(label, active, onclickStr) {
+      return `<button onclick="${onclickStr}" class="py-2 px-2 rounded-xl text-[11px] font-semibold border transition ${active ? 'bg-rosewarm-500 text-white border-rosewarm-500 shadow-sm' : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-rosewarm-50'}">${label}</button>`;
+    }
+    function togglePeriodToday() {
+      const today = formatDate(new Date());
+      const info = getCycleInfo();
+      if (info.isOngoing) {
+        info.latest.endDate = today;
+        const days = Math.max(1, diffDays(info.latest.startDate, today) + 1);
+        info.latest.isIstihadhah = days > 15;
+        showToast(`Haid selesai dicatat (${days} hari).`);
+      } else {
+        state.cycles.push({ id: 'c_' + Date.now(), startDate: today, endDate: null, isIstihadhah: false });
+        showToast('Hari pertama haid dicatat!');
+      }
+      saveState(); render();
+    }
+    function updateDailyLog(field, value) {
+      const today = formatDate(new Date());
+      if (!state.dailyLogs[today]) state.dailyLogs[today] = {};
+      state.dailyLogs[today][field] = value;
+      saveState(); showToast('Catatan harian tersimpan'); render();
+    }
+    function toggleSymptom(symptom) {
+      const today = formatDate(new Date());
+      if (!state.dailyLogs[today]) state.dailyLogs[today] = {};
+      const arr = Array.isArray(state.dailyLogs[today].symptoms) ? state.dailyLogs[today].symptoms : [];
+      state.dailyLogs[today].symptoms = arr.includes(symptom) ? arr.filter(x => x !== symptom) : [...arr, symptom];
+      saveState(); render();
+    }
+    function sendNeedPing(type) {
+      const map = {
+        pelukan: { title: 'Butuh Pelukan / Ditemani', icon: 'fa-solid fa-heart-circle-check', iconCls: 'bg-rosewarm-100 text-rosewarm-600', desc: 'Ingin ditemani dengan hangat tanpa banyak tanya.' },
+        ruang: { title: 'Butuh Ruang Sendiri', icon: 'fa-solid fa-door-closed', iconCls: 'bg-stone-200/80 text-stone-700', desc: 'Butuh waktu tenang sebentar untuk memulihkan energi.' },
+        makanan: { title: 'Beli Makanan Favorit', icon: 'fa-solid fa-mug-hot', iconCls: 'bg-amber-100 text-amber-700', desc: 'Mungkin cokelat, camilan, atau minuman hangat favorit.' },
+        bantu_rumah: { title: 'Bantu Pekerjaan Rumah', icon: 'fa-solid fa-hands-helping', iconCls: 'bg-sky-100 text-sky-700', desc: 'Tolong bantu ambil alih tugas rumah hari ini ya.' }
+      };
+      const note = document.getElementById('need-custom-note').value.trim();
+      const item = map[type];
+      state.pings.unshift({ id: 'p_' + Date.now(), type, title: item.title, icon: item.icon, iconCls: item.iconCls, note: note || item.desc, status: 'active', time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+      document.getElementById('need-custom-note').value = '';
+      saveState(); closeModal('modal-need'); showToast('Sinyal terkirim ke Mode Pasangan!'); render();
+    }
+
+    // CALENDAR
+    function renderCalendarView(role) {
+      const now = new Date();
+      const viewDate = new Date(now.getFullYear(), now.getMonth() + calendarMonthOffset, 1);
+      const year = viewDate.getFullYear(), month = viewDate.getMonth();
+      const monthName = viewDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = formatDate(now);
+
+      if (role === 'partner' && (!state.partnerConnected || !state.privacy.sharePredictionAndPhase)) {
+        return `<div class="bg-white rounded-3xl p-6 text-center border border-stone-200 mt-4"><i class="fa-solid fa-eye-slash text-3xl text-stone-300 mb-3"></i><p class="text-xs text-stone-500">Kalender tidak tersedia atau disembunyikan oleh pengaturan privasi.</p></div>`;
+      }
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += `<div></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const st = getDayStatus(dStr);
+        let cls = 'bg-stone-50 text-stone-700';
+        if (st === 'recorded') cls = 'day-recorded';
+        else if (st === 'predicted') cls = 'day-predicted';
+        else if (st === 'ovulation') cls = 'day-ovulation';
+        else if (st === 'fertile') cls = 'day-fertile';
+        cells += `<button onclick="openDayModal('${dStr}','${role}')" class="aspect-square rounded-xl flex items-center justify-center text-xs font-semibold relative ${cls} ${dStr === todayStr ? 'day-today' : ''}">${d}</button>`;
+      }
+      return `<div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm fade-in">
+        <div class="flex items-center justify-between mb-4">
+          <button onclick="calendarMonthOffset--; render();" class="w-8 h-8 rounded-full bg-stone-100"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+          <h3 class="text-sm font-extrabold text-stone-800 capitalize">${monthName}</h3>
+          <button onclick="calendarMonthOffset++; render();" class="w-8 h-8 rounded-full bg-stone-100"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+        </div>
+        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-stone-400 mb-2"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
+        <div class="grid grid-cols-7 gap-1.5">${cells}</div>
+      </div>`;
+    }
+    function openDayModal(dateStr, role) {
+      const log = state.dailyLogs[dateStr] || {};
+      document.getElementById('modal-day-title').textContent = formatDateID(dateStr);
+      document.getElementById('modal-day-subtitle').textContent = getDayStatus(dateStr);
+      const body = document.getElementById('modal-day-body');
+      body.innerHTML = role === 'partner' && !state.privacy.shareDailySymptoms
+        ? `<div class="bg-sagewarm-50 p-4 rounded-2xl text-xs text-sagewarm-700 text-center">Detail gejala bersifat pribadi.</div>`
+        : `<div class="space-y-2 text-xs text-stone-700 bg-stone-50 p-4 rounded-2xl"><p><strong>Volume:</strong> ${log.flow || '-'}</p><p><strong>Nyeri:</strong> ${log.pain || '-'}</p><p><strong>Mood:</strong> ${log.mood || '-'}</p><p><strong>Energi:</strong> ${log.energy || '-'}</p></div>`;
+      openModal('modal-day');
+    }
+
+    // QADHA & REPORT
+    function getRedFlagAlerts() {
+      const alerts = [];
+      const info = getCycleInfo();
+      if (info.isLate && info.lateDays > 7) alerts.push(`Haid terlambat <strong>${info.lateDays} hari</strong> dari perkiraan. Jika ada kemungkinan hamil, lakukan tes kehamilan atau pertimbangkan konsultasi ke dokter/bidan.`);
+      if (state.avgCycleLength < 21 || state.avgCycleLength > 35) alerts.push(`Rata-rata panjang siklus tercatat <strong>${state.avgCycleLength} hari</strong> (di luar rentang umum 21–35 hari).`);
+      const severePainCount = Object.values(state.dailyLogs).filter(l => l.pain === 'berat').length;
+      if (severePainCount >= 2) alerts.push(`Tercatat nyeri berat sebanyak <strong>${severePainCount} kali</strong>. Jika nyeri mengganggu aktivitas, pertimbangkan periksa ke dokter/bidan.`);
+      const longBleeding = state.cycles.some(c => c.endDate && (diffDays(c.startDate, c.endDate) + 1 > 15));
+      if (longBleeding) alerts.push('Ada catatan perdarahan lebih dari 15 hari. Sebaiknya konsultasikan dengan tenaga medis.');
+      return alerts;
+    }
+    function buildReportText() {
+      const info = getCycleInfo();
+      const sortedCycles = [...state.cycles].sort((a, b) => b.startDate.localeCompare(a.startDate));
+      const sortedTests = [...(state.pregnancyTests || [])].sort((a, b) => b.date.localeCompare(a.date));
+      const lines = [
+        'LAPORAN KESEHATAN SIKLUS — SIRKELDUA',
+        `Tanggal cetak: ${formatDateID(formatDate(new Date()))}`,
+        `Rata-rata panjang siklus: ${state.avgCycleLength} hari`,
+        `Rata-rata lama haid: ${state.avgPeriodLength} hari`,
+        `Status saat ini: ${info.phase}${info.hasData ? ` (Hari ke-${info.cycleDay})` : ''}`,
+        '',
+        'Riwayat Siklus Terbaru:'
+      ];
+      if (sortedCycles.length === 0) lines.push('- Belum ada riwayat siklus.');
+      else sortedCycles.slice(0, 5).forEach(c => lines.push(`- ${formatDateID(c.startDate)} s/d ${c.endDate ? formatDateID(c.endDate) : 'Berlangsung'}${c.isIstihadhah ? ' (Istihadhah)' : ''}`));
+      if (sortedTests.length > 0) {
+        lines.push('', 'Riwayat Tes Kehamilan:');
+        sortedTests.slice(0, 5).forEach(t => lines.push(`- ${formatDateID(t.date)}: ${t.result}${t.note ? ` (${t.note})` : ''}`));
+      }
+      return lines.join('\n');
+    }
+    function openReportModal() { const p = document.getElementById('report-modal-preview'); if (p) p.textContent = buildReportText(); openModal('modal-report'); }
+    function tryPrintReport() { closeModal('modal-report'); setTimeout(() => { try { window.print(); } catch (e) { showToast('Cetak diblokir. Gunakan Unduh HTML.'); } }, 150); }
+    function downloadReportHTML() {
+      const html = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Laporan SirkelDua</title></head><body style="font-family:sans-serif;padding:24px;line-height:1.6"><h2>Laporan Kesehatan Siklus — SirkelDua</h2><pre style="white-space:pre-wrap;font-family:inherit">${buildReportText()}</pre><script>window.print && setTimeout(()=>window.print(), 300)<\/script></body></html>`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      a.download = `laporan-sirkeldua-${formatDate(new Date())}.html`;
+      a.click();
+      showToast('Laporan HTML diunduh');
+    }
+    function renderFemaleQadha() {
+      const entries = [...(state.qadhaEntries || [])].sort((a, b) => b.missedDate.localeCompare(a.missedDate));
+      const pendingCount = entries.filter(e => !e.isIstihadhah && e.status === 'pending').length;
+      const paidCount = entries.filter(e => !e.isIstihadhah && e.status === 'paid').length;
+      const moodCounts = {}, painCounts = {};
+      Object.values(state.dailyLogs).forEach(l => {
+        if (l.mood) moodCounts[l.mood] = (moodCounts[l.mood] || 0) + 1;
+        if (l.pain && l.pain !== 'tidak') painCounts[l.pain] = (painCounts[l.pain] || 0) + 1;
+      });
+      const topMood = Object.entries(moodCounts).sort((a,b)=>b[1]-a[1])[0]?.[0] || '—';
+      const topPain = Object.entries(painCounts).sort((a,b)=>b[1]-a[1])[0]?.[0] || '—';
+      const redFlags = getRedFlagAlerts();
+      const sortedCycles = [...state.cycles].sort((a, b) => b.startDate.localeCompare(a.startDate));
+
+      return `<div class="space-y-4 fade-in" id="print-report-area">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm min-w-0 overflow-hidden">
+            <span class="text-[11px] font-bold text-stone-400">Rata-rata Siklus</span>
+            <p class="text-2xl font-extrabold text-stone-800 mt-1">${state.avgCycleLength} <span class="text-xs font-medium text-stone-500">hari</span></p>
+            <span class="text-[10px] text-stone-500">Lama haid ~${state.avgPeriodLength} hari</span>
+          </div>
+          <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm min-w-0 overflow-hidden">
+            <span class="text-[11px] font-bold text-stone-400">Pola Dominan</span>
+            <p class="text-sm font-extrabold text-rosewarm-600 mt-1.5 break-words">Mood: ${topMood}</p>
+            <p class="text-[11px] font-semibold text-stone-600 break-words">Nyeri: ${topPain}</p>
+          </div>
+        </div>
+        ${redFlags.length > 0 ? `<div class="bg-amber-50 border border-amber-200 rounded-3xl p-4 space-y-2"><h3 class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Peringatan Dini (Saran Medis)</h3><ul class="space-y-1.5 text-[11px] text-amber-800 leading-relaxed list-disc pl-4">${redFlags.map(a => `<li>${a}</li>`).join('')}</ul></div>` : ''}
+        <div class="no-print grid grid-cols-3 gap-2">
+          <button onclick="openReportModal()" class="py-2.5 rounded-2xl bg-stone-800 text-white text-[11px] font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+          <button onclick="downloadReportHTML()" class="py-2.5 rounded-2xl bg-stone-100 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1"><i class="fa-solid fa-download"></i> HTML</button>
+          <button onclick="copyText(buildReportText(), 'Laporan disalin!')" class="py-2.5 rounded-2xl bg-stone-100 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1"><i class="fa-regular fa-copy"></i> Salin</button>
+        </div>
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2">
+          <h3 class="text-xs font-extrabold text-stone-800">Ringkasan Riwayat Siklus</h3>
+          <div class="text-[11px] text-stone-600 space-y-1">${sortedCycles.length === 0 ? '<p class="text-stone-400">Belum ada riwayat siklus.</p>' : sortedCycles.slice(0, 5).map(c => `<p>• ${formatDateID(c.startDate)} – ${c.endDate ? formatDateID(c.endDate) : 'Berlangsung'}${c.isIstihadhah ? ' (Istihadhah)' : ''}</p>`).join('')}</div>
+        </div>
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-moon"></i></div><div><h3 class="text-sm font-bold text-stone-800">Tracker Qadha Puasa</h3><p class="text-[11px] text-stone-500">Belum: ${pendingCount} • Sudah: ${paidCount}</p></div></div>
+            <button onclick="state.qadhaEnabled = !state.qadhaEnabled; saveState(); render();" class="no-print w-11 h-6 rounded-full transition relative ${state.qadhaEnabled ? 'bg-rosewarm-500' : 'bg-stone-300'}"><span class="w-4 h-4 rounded-full bg-white absolute top-1 transition ${state.qadhaEnabled ? 'left-6' : 'left-1'}"></span></button>
+          </div>
+          ${state.qadhaEnabled ? `<button onclick="openQadhaModal()" class="no-print w-full py-2.5 rounded-2xl bg-rosewarm-500 text-white text-xs font-bold">+ Tambah Hari Qadha</button>
+          ${entries.map(e => `<div class="p-3 rounded-2xl border border-stone-200 bg-stone-50/70 flex items-center justify-between text-xs"><div><strong>${formatDateID(e.missedDate)}</strong> (${e.isIstihadhah ? 'Istihadhah' : (e.status === 'paid' ? 'Sudah' : 'Belum')})</div><button onclick="deleteQadhaEntry('${e.id}')" class="text-red-500"><i class="fa-solid fa-trash-can"></i></button></div>`).join('')}` : ''}
+        </div>
+      </div>`;
+    }
+    function openQadhaModal() { document.getElementById('qadha-id').value = ''; document.getElementById('qadha-missed-date').value = formatDate(new Date()); openModal('modal-qadha'); }
+    function onQadhaReasonChange() { document.getElementById('qadha-is-istihadhah').checked = document.getElementById('qadha-reason').value === 'Istihadhah'; }
+    function onQadhaIstihadhahToggle() { if (document.getElementById('qadha-is-istihadhah').checked) document.getElementById('qadha-reason').value = 'Istihadhah'; }
+    function togglePaidDateField() { document.getElementById('qadha-paid-date-wrap').classList.toggle('hidden', document.getElementById('qadha-status').value !== 'paid'); }
+    function saveQadhaEntry(e) {
+      e.preventDefault();
+      state.qadhaEntries.push({ id: 'q_' + Date.now(), missedDate: document.getElementById('qadha-missed-date').value, reason: document.getElementById('qadha-reason').value, isIstihadhah: document.getElementById('qadha-is-istihadhah').checked, status: document.getElementById('qadha-status').value, paidDate: document.getElementById('qadha-paid-date').value, note: document.getElementById('qadha-note').value.trim() });
+      saveState(); closeModal('modal-qadha'); render();
+    }
+    function deleteQadhaEntry(id) { state.qadhaEntries = state.qadhaEntries.filter(x => x.id !== id); saveState(); render(); }
+
+    // MODE PEREMPUAN: PASANGAN & PRIVASI
+    function privacyRow(key, title, desc) {
+      const checked = state.privacy[key];
+      return `
+        <label class="flex items-start justify-between gap-3 p-2.5 rounded-2xl bg-stone-50 border border-stone-200/70 cursor-pointer">
+          <div><p class="text-xs font-bold text-stone-800">${title}</p><p class="text-[11px] text-stone-500">${desc}</p></div>
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="state.privacy['${key}'] = this.checked; saveState(); showToast('Izin berbagi diperbarui');" class="mt-1 w-4 h-4 accent-rosewarm-500 rounded shrink-0">
+        </label>`;
+    }
+    function exportBackupJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `sirkeldua-backup-${formatDate(new Date())}.json`;
+      a.click();
+      showToast('Backup JSON berhasil diunduh');
+    }
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try { state = { ...getEmptyState(), ...JSON.parse(e.target.result) }; saveState(); render(); showToast('Data berhasil dipulihkan dari backup'); }
+        catch (err) { showToast('File JSON tidak valid'); }
+      };
+      reader.readAsText(file);
+    }
+    function confirmResetAll() {
+      showConfirm('Hapus Seluruh Data Permanen?', 'Semua riwayat siklus, catatan harian, tes kehamilan, qadha puasa, dan pengaturan akan dihapus dari perangkat ini sesuai hak UU PDP.', () => {
+        localStorage.removeItem(STORAGE_KEY); state = getEmptyState(); onboardingStep = 1; showToast('Seluruh data berhasil dihapus'); render();
+      });
+    }
+
+    function renderFemalePrivacy() {
+      const ck = state.comfortKit || {};
+      const dict = state.partnerDictionary || [];
+      return `<div class="space-y-4 fade-in">
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm text-center">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-rosewarm-500">Kode Undangan Pasangan</span>
+          <p class="text-3xl font-extrabold tracking-[0.2em] text-stone-800 my-2">${state.partnerCode}</p>
+          <p class="text-[11px] text-stone-500 mb-3">Status: <strong class="${state.partnerConnected ? 'text-emerald-600' : 'text-stone-400'}">${state.partnerConnected ? 'Terhubung dengan pasangan' : 'Belum terhubung'}</strong></p>
+          <button onclick="copyText('${state.partnerCode}', 'Kode disalin!')" class="w-full py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold"><i class="fa-regular fa-copy mr-1"></i> Salin Kode Undangan</button>
+          <button onclick="state.partnerConnected = !state.partnerConnected; saveState(); render(); showToast(state.partnerConnected ? 'Pasangan terhubung' : 'Koneksi pasangan diputus');" class="w-full mt-2 py-2 rounded-xl bg-stone-50 hover:bg-stone-100 text-[11px] font-bold border border-stone-200 ${state.partnerConnected ? 'text-red-600' : 'text-sagewarm-700'}">
+            ${state.partnerConnected ? 'Putus Koneksi Pasangan' : 'Tandai Terhubung dengan Pasangan'}
+          </button>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2.5">
+          <div><h3 class="text-sm font-bold text-stone-800">Kontrol Berbagi ke Pasangan</h3><p class="text-[11px] text-stone-500">Langsung memengaruhi tampilan di Mode Pasangan.</p></div>
+          ${privacyRow('sharePredictionAndPhase', 'Tanggal perkiraan haid & fase saat ini', 'Pasangan melihat hitung mundur & kalender')}
+          ${privacyRow('shareNotificationsAndPing', 'Notifikasi H-3 & sinyal "Aku Butuh..."', 'Pasangan menerima sinyal & pengingat dukungan')}
+          ${privacyRow('shareDailySymptoms', 'Detail tingkat nyeri & mood harian', 'Jika dimatikan, catatanmu tetap rahasia')}
+          ${privacyRow('shareComfortKit', 'Comfort Kit Pribadi', 'Daftar camilan & preferensi yang kamu sukai')}
+          ${privacyRow('shareLatePeriodStatus', 'Tampilkan status "Terlambat Haid" ke pasangan', 'Jika nonaktif, pasangan hanya melihat status netral')}
+          ${privacyRow('sharePregnancyTest', 'Tampilkan hasil tes kehamilan ke pasangan', 'Secara default disembunyikan demi kenyamananmu')}
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-bold text-stone-800">Kamus Pribadi "Bahasa Aku"</h3>
+          <p class="text-[11px] text-stone-500">Bantu pasangan memahami kode komunikasimu tanpa salah paham.</p>
+          <input id="dict-trigger" type="text" placeholder="Kalau aku bilang / bersikap... (misal: tiba-tiba diam)" class="w-full text-xs border border-stone-200 rounded-xl px-3 py-2">
+          <input id="dict-meaning" type="text" placeholder="Sebenarnya artinya... (misal: cuma butuh ditemani)" class="w-full text-xs border border-stone-200 rounded-xl px-3 py-2">
+          <button onclick="addDictionaryEntry()" class="w-full py-2.5 rounded-xl bg-rosewarm-500 text-white text-xs font-bold">+ Tambah ke Kamus</button>
+          ${dict.length > 0 ? `<div class="space-y-1.5 pt-1">${dict.map(d => `<div class="p-2.5 rounded-xl bg-rosewarm-50/70 border border-rosewarm-100 flex items-start justify-between gap-2 text-xs"><div><p class="font-bold text-stone-800">"${d.trigger}"</p><p class="text-[11px] text-stone-600 mt-0.5">= ${d.meaning}</p></div><button onclick="deleteDictionaryEntry('${d.id}')" class="text-stone-400 hover:text-red-500 shrink-0"><i class="fa-solid fa-trash-can"></i></button></div>`).join('')}</div>` : ''}
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-bold text-stone-800">Comfort Kit Pribadi</h3>
+          <input id="ck-snacks" value="${ck.snacks || ''}" type="text" placeholder="Camilan favorit (misal: cokelat hitam, keripik)" class="w-full text-xs border border-stone-200 rounded-xl px-3 py-2">
+          <input id="ck-drinks" value="${ck.drinks || ''}" type="text" placeholder="Minuman hangat (misal: teh chamomile, jahe)" class="w-full text-xs border border-stone-200 rounded-xl px-3 py-2">
+          <input id="ck-pad" value="${ck.padBrand || ''}" type="text" placeholder="Merek / ukuran pembalut" class="w-full text-xs border border-stone-200 rounded-xl px-3 py-2">
+          <input id="ck-calming" value="${ck.calming || ''}" type="text" placeholder="Hal yang bikin cepat tenang" class="w-full text-xs border border-stone-200 rounded-xl px-3 py-2">
+          <input id="ck-avoid" value="${ck.avoid || ''}" type="text" placeholder="Hal yang sebaiknya dihindari" class="w-full text-xs border border-stone-200 rounded-xl px-3 py-2">
+          <button onclick="state.comfortKit = { snacks: document.getElementById('ck-snacks').value.trim(), drinks: document.getElementById('ck-drinks').value.trim(), padBrand: document.getElementById('ck-pad').value.trim(), calming: document.getElementById('ck-calming').value.trim(), avoid: document.getElementById('ck-avoid').value.trim() }; saveState(); showToast('Comfort Kit tersimpan!');" class="w-full py-2.5 rounded-xl bg-rosewarm-500 text-white text-xs font-bold">Simpan Comfort Kit</button>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div><h3 class="text-xs font-bold text-stone-800">Kunci Aplikasi (PIN 4–6 Digit)</h3><p class="text-[11px] text-stone-500">PIN aktif (default: 1234 jika belum diubah)</p></div>
+            <button onclick="openPinChangeModal()" class="py-1.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold">Ubah PIN</button>
+          </div>
+          <hr class="border-stone-100">
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportBackupJSON()" class="py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1.5"><i class="fa-solid fa-download"></i> Export JSON</button>
+            <label class="py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer"><i class="fa-solid fa-upload"></i> Import JSON<input type="file" accept="application/json" onchange="importBackupJSON(event)" class="hidden"></label>
+          </div>
+          <button onclick="confirmResetAll()" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold border border-red-200 flex items-center justify-center gap-1.5"><i class="fa-solid fa-trash-can"></i> Hapus Seluruh Data Permanen (UU PDP)</button>
+        </div>
+      </div>`;
+    }
+
+    // MODE PASANGAN
+    function getPhaseGuideKey(phase) {
+      if (phase === 'Menstruasi') return 'haid';
+      if (phase === 'Luteal' || phase === 'Menunggu') return 'pms';
+      return 'pemulihan';
+    }
+
+    function sendSweetActionCopy(kind) {
+      const info = getCycleInfo();
+      const key = info.hasData ? getPhaseGuideKey(info.phase) : 'pemulihan';
+      const templates = {
+        haid: {
+          cek: ['Sayang, perutnya masih sakit nggak hari ini? Jangan dipaksain ya, istirahat aja.', 'Hai sayang, gimana kondisi badanmu hari ini? Aku siap temani atau bawain yang hangat kalau kamu butuh.'],
+          beliin: ['Sayang, mau dibeliin cokelat, sup hangat, atau minuman favorit? Sebutin aja ya biar aku bawain.', 'Sayang, lagi pengen makan/minum hangat apa hari ini? Aku beliin ya.'],
+          pujian: ['Kamu tetap hebat banget walau lagi capek dan kram hari ini. Makasih udah bertahan ya sayang.', 'Sayang, istirahat yang banyak ya. Aku bangga dan sayang banget sama kamu.']
+        },
+        pms: {
+          cek: ['Sayang, gimana harimu? Kalau lagi capek atau mood-nya naik turun, cerita aja ya, aku dengerin.', 'Hai sayang, cuma mau ingetin aku selalu ada di sini buat kamu hari ini.'],
+          beliin: ['Sayang, pengen camilan manis atau minuman hangat biar lebih rileks? Aku beliin ya.', 'Sayang, ada yang lagi kamu pengen hari ini? Bilang aja ya.'],
+          pujian: ['Makasih ya udah selalu sabar dan berjuang tiap hari. Kamu berharga banget buat aku.', 'Sayang, jangan terlalu keras sama diri sendiri ya. Kamu udah melakukan yang terbaik.']
+        },
+        pemulihan: {
+          cek: ['Hai sayang, semoga hari ini badanmu terasa lebih segar dan enteng ya!', 'Sayang, semangat buat hari ini! Gimana rasanya udah jauh lebih enak?'],
+          beliin: ['Sayang, mumpung udah lebih segar, mau jalan santai atau makan enak bareng nggak?', 'Sayang, ada jajanan atau kopi favorit yang pengen kamu coba hari ini?'],
+          pujian: ['Seneng banget lihat kamu makin ceria dan berenergi lagi. Manis banget hari ini!', 'Sayang, energi positifmu tuh selalu bikin hariku ikut cerah.']
+        }
+      };
+      const msg = pickRandom(templates[key][kind]);
+      const titleMap = { cek: 'Cek Kabar', beliin: 'Beliin Sesuatu', pujian: 'Pujian Manis' };
+      if (!Array.isArray(state.partnerMessages)) state.partnerMessages = [];
+      state.partnerMessages.unshift({ id: 'pm_' + Date.now(), kind, title: titleMap[kind] || 'Aksi Manis', text: msg, status: 'active', time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+      saveState();
+      copyText(msg, 'Terkirim ke Mode Perempuan & disalin!');
+      render();
+    }
+
+    function dismissPartnerMessage(id) {
+      const m = (state.partnerMessages || []).find(x => x.id === id);
+      if (m) {
+        m.status = 'done';
+        const replies = [
+          'Makasih banyak ya sayang, pesanmu bikin aku senang dan lebih tenang.',
+          'Udah aku baca! Terima kasih sudah selalu perhatian sama aku.',
+          'Sayang banget! Makasih udah inget dan peduli hari ini.'
+        ];
+        if (!Array.isArray(state.femaleAcks)) state.femaleAcks = [];
+        state.femaleAcks.unshift({ id: 'fa_' + Date.now(), msgTitle: m.title, reply: pickRandom(replies), time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+        saveState(); render(); showToast('Balasan terima kasih terkirim!');
+      }
+    }
+
+    function resolvePing(id) {
+      const p = state.pings.find(x => x.id === id);
+      if (p) {
+        p.status = 'done';
+        const replies = [
+          'Siap sayang, aku OTW sekarang ya! Tunggu sebentar.',
+          'Oke sayang, aku segera urus biar kamu bisa istirahat tenang.',
+          'Siap! Aku ada di sini buat kamu.'
+        ];
+        if (!Array.isArray(state.partnerAcks)) state.partnerAcks = [];
+        state.partnerAcks.unshift({ id: 'pa_' + Date.now(), pingTitle: p.title, reply: pickRandom(replies), time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) });
+        saveState(); render(); showToast('Respon terkirim ke Mode Perempuan!');
+      }
+    }
+
+    function toggleChecklist(key) { state.prepChecklist[key] = !state.prepChecklist[key]; saveState(); render(); }
+    function addPartnerNote() {
+      const inp = document.getElementById('partner-note-input');
+      const text = (inp?.value || '').trim();
+      if (!text) return;
+      state.partnerNotes.unshift({ id: 'pn_' + Date.now(), text, date: formatDateID(formatDate(new Date())) });
+      inp.value = ''; saveState(); render(); showToast('Catatan rahasia ditambahkan');
+    }
+    function deletePartnerNote(id) { state.partnerNotes = state.partnerNotes.filter(x => x.id !== id); saveState(); render(); }
+    function addQualityTimePlan() {
+      const inp = document.getElementById('qt-plan-input');
+      const dateInp = document.getElementById('qt-plan-date');
+      const text = (inp?.value || '').trim();
+      const date = dateInp?.value || '';
+      if (!text) return;
+      if (!Array.isArray(state.qualityTimePlans)) state.qualityTimePlans = [];
+      state.qualityTimePlans.unshift({ id: 'qt_' + Date.now(), text, date });
+      inp.value = '';
+      if (dateInp) dateInp.value = '';
+      saveState(); render(); showToast('Rencana quality time disimpan!');
+    }
+    function deleteQualityTimePlan(id) { state.qualityTimePlans = (state.qualityTimePlans || []).filter(x => x.id !== id); saveState(); render(); }
+    function selectPartnerGuideTab(key) { partnerGuideTab = key; render(); }
+
+    function buildDailyCareRecommendations(log) {
+      if (!log) return [];
+      const recs = [];
+      if (log.pain === 'berat') recs.push({ label: 'Nyeri Berat', priority: 'Prioritas Utama', badgeCls: 'bg-rose-100 text-rose-700', boxCls: 'bg-rose-50/80 border-rose-200', action: 'Siapkan kompres hangat di perut bawah, tawarkan minuman hangat, ambil alih pekerjaan rumah, dan beri waktu istirahat penuh.' });
+      else if (log.pain === 'sedang') recs.push({ label: 'Nyeri Sedang', priority: 'Perlu Perhatian', badgeCls: 'bg-amber-100 text-amber-800', boxCls: 'bg-amber-50/80 border-amber-200', action: 'Bantu pijat ringan punggung bawah/pinggang dan kurangi aktivitas yang membutuhkan banyak tenaga hari ini.' });
+      else if (log.pain === 'ringan') recs.push({ label: 'Nyeri Ringan', priority: 'Ringan', badgeCls: 'bg-sky-100 text-sky-700', boxCls: 'bg-sky-50/70 border-sky-200', action: 'Ingatkan minum air hangat cukup dan tanyakan dengan lembut apakah butuh ditemani istirahat.' });
+      if (log.socialNeed === 'Butuh Ruang') recs.push({ label: 'Butuh Ruang Sendiri', priority: 'Batas Aman', badgeCls: 'bg-stone-200 text-stone-700', boxCls: 'bg-stone-50 border-stone-200', action: 'Jangan memaksa ngobrol panjang dulu. Cukup kirim pesan singkat bahwa kamu ada di dekatnya kapan pun ia siap.' });
+      else if (log.socialNeed === 'Ingin Ditemani') recs.push({ label: 'Ingin Ditemani', priority: 'Kehadiran', badgeCls: 'bg-rosewarm-100 text-rosewarm-700', boxCls: 'bg-rosewarm-50/70 border-rosewarm-200', action: 'Duduk dekat dengannya, temani tanpa sibuk dengan HP, atau tawarkan pelukan hangat tanpa banyak tanya.' });
+      else if (log.socialNeed === 'Santai') recs.push({ label: 'Interaksi Santai', priority: 'Nyaman', badgeCls: 'bg-emerald-100 text-emerald-700', boxCls: 'bg-emerald-50/70 border-emerald-200', action: 'Ajak ngobrol ringan atau nonton santai bareng tanpa topik berat.' });
+      if (log.mood === 'Cemas') recs.push({ label: 'Mood: Cemas', priority: 'Validasi', badgeCls: 'bg-purple-100 text-purple-700', boxCls: 'bg-purple-50/70 border-purple-200', action: 'Beri rasa aman, dengarkan dengan tenang, dan hindari kalimat menggurui atau meremehkan perasaannya.' });
+      else if (log.mood === 'Sensitif') recs.push({ label: 'Mood: Sensitif', priority: 'Hati-hati Nada', badgeCls: 'bg-amber-100 text-amber-800', boxCls: 'bg-amber-50/70 border-amber-200', action: 'Jaga nada bicara tetap lembut, hindari bercanda yang menyenggol, dan validasi emosinya terlebih dahulu.' });
+      else if (log.mood === 'Lelah') recs.push({ label: 'Mood: Lelah', priority: 'Pulihkan', badgeCls: 'bg-stone-200 text-stone-700', boxCls: 'bg-stone-50 border-stone-200', action: 'Jangan beri banyak pertanyaan atau keputusan baru. Bantu selesaikan urusan kecil agar ia bisa rebahan.' });
+      else if (log.mood === 'Tenang') recs.push({ label: 'Mood: Tenang', priority: 'Positif', badgeCls: 'bg-emerald-100 text-emerald-700', boxCls: 'bg-emerald-50/70 border-emerald-200', action: 'Pertahankan suasana nyaman ini dan beri apresiasi kecil atas harinya.' });
+      if (log.energy === 'Rendah') recs.push({ label: 'Energi Rendah', priority: 'Hemat Tenaga', badgeCls: 'bg-orange-100 text-orange-800', boxCls: 'bg-orange-50/70 border-orange-200', action: 'Tunda jadwal berat di luar rumah. Siapkan makanan praktis/hangat supaya ia tidak perlu repot memasak.' });
+      else if (log.energy === 'Tinggi') recs.push({ label: 'Energi Tinggi', priority: 'Produktif', badgeCls: 'bg-emerald-100 text-emerald-700', boxCls: 'bg-emerald-50/70 border-emerald-200', action: 'Waktu pas untuk jalan santai, olahraga ringan bersama, atau mengerjakan rencana berdua.' });
+      if (log.sleep === 'Kurang') recs.push({ label: 'Tidur Kurang', priority: 'Istirahat', badgeCls: 'bg-indigo-100 text-indigo-700', boxCls: 'bg-indigo-50/70 border-indigo-200', action: 'Beri kesempatan tidur siang sebentar atau ciptakan suasana kamar yang tenang lebih awal malam ini.' });
+      if (log.flow === 'banyak') recs.push({ label: 'Volume Darah Banyak', priority: 'Perhatikan Stok', badgeCls: 'bg-rose-100 text-rose-700', boxCls: 'bg-rose-50/70 border-rose-200', action: 'Pastikan stok pembalut ukuran malam/ekstra aman dan siapkan air minum hangat agar tubuh tetap terhidrasi.' });
+      else if (log.flow === 'sedang') recs.push({ label: 'Volume Darah Sedang', priority: 'Pantau', badgeCls: 'bg-rosewarm-100 text-rosewarm-700', boxCls: 'bg-rosewarm-50/60 border-rosewarm-200', action: 'Cek apakah stok pembalut & minuman hangat di rumah masih cukup.' });
+      const symptomActions = { 'Kram Perut': 'Kompres hangat di perut bawah & hindari minuman dingin.', 'Sakit Kepala': 'Redupkan lampu kamar, kurangi suara bising, dan ingatkan minum air putih.', 'Pegal Pinggang': 'Tawarkan pijatan lembut di pinggang belakang atau bantal penyangga.', 'Kembung': 'Siapkan air jahe hangat & hindari makanan terlalu asin atau bersoda.', 'Mual': 'Tawarkan porsi makan kecil yang ringan dan aroma segar seperti lemon/jahe.', 'Jerawat': 'Hindari komentar soal penampilan; beri pujian tulus agar tetap percaya diri.' };
+      (log.symptoms || []).forEach(s => { if (symptomActions[s]) recs.push({ label: `Gejala: ${s}`, priority: 'Spesifik', badgeCls: 'bg-teal-100 text-teal-800', boxCls: 'bg-teal-50/70 border-teal-200', action: symptomActions[s] }); });
+      return recs;
+    }
+
+    function renderPartnerToday() {
+      if (!state.partnerConnected) {
+        return `<div class="bg-white rounded-3xl p-6 text-center border border-stone-200 mt-4"><i class="fa-solid fa-link-slash text-3xl text-stone-300 mb-3"></i><h3 class="text-sm font-bold text-stone-800 mb-1">Belum Terhubung</h3><button onclick="switchPartnerTab('settings')" class="mt-2 px-4 py-2 rounded-xl bg-sagewarm-500 text-white text-xs font-bold">Buka Pengaturan</button></div>`;
+      }
+      const info = getCycleInfo();
+      const activePings = state.pings.filter(p => p.status === 'active');
+      const femaleAcks = state.femaleAcks || [];
+      const ck = state.comfortKit || {};
+      const hasComfortKit = ck.snacks || ck.drinks || ck.padBrand || ck.calming || ck.avoid;
+      const latestTest = [...(state.pregnancyTests || [])].sort((a, b) => b.date.localeCompare(a.date))[0];
+      const todayLog = state.dailyLogs[formatDate(new Date())] || {};
+      const dailyCareRecs = state.privacy.shareDailySymptoms ? buildDailyCareRecommendations(todayLog) : [];
+      const dict = state.partnerDictionary || [];
+
+      const key = info.hasData ? getPhaseGuideKey(info.phase) : 'pemulihan';
+      const selectedGuideKey = partnerGuideTab || key;
+      const phaseLabel = key === 'haid' ? 'Saat Haid' : (key === 'pms' ? 'PMS / Menjelang Haid' : 'Pemulihan');
+
+      let cardBg = 'from-sagewarm-50 to-white border-sagewarm-200';
+      if (info.phase === 'Menstruasi') cardBg = 'from-rose-50 to-white border-rose-200';
+      else if (info.phase === 'Luteal' || (info.isLate && state.privacy.shareLatePeriodStatus)) cardBg = 'from-amber-50 to-white border-amber-200';
+
+      let statusHeading = `Fase ${info.phase}`, statusSub = '';
+      if (!info.hasData) { statusHeading = 'Menunggu Data Siklus'; statusSub = 'Belum ada catatan haid yang dimasukkan.'; }
+      else if (info.isOngoing) statusSub = `Sedang menstruasi hari ke-${info.cycleDay}.`;
+      else if (info.isLate) {
+        if (state.privacy.shareLatePeriodStatus) { statusHeading = 'Siklus Sedang Tertunda'; statusSub = `Siklus sedang tertunda ${info.lateDays} hari — menunggu konfirmasi.`; }
+        else { statusHeading = 'Jadwal Berikutnya'; statusSub = 'Menunggu pembaruan jadwal siklus berikutnya.'; }
+      } else if (info.daysUntilNext > 0) statusSub = `Haidnya diperkirakan mulai ${info.daysUntilNext} hari lagi.`;
+      else statusSub = 'Haidnya diperkirakan mulai hari ini.';
+
+      const phaseGuides = {
+        pms: { label: 'Sebelum Haid', feltTitle: 'Apa yang Dirasakan', felt: ['Mudah lelah dan energi cenderung menurun', 'Lebih sensitif & mengalami mood swing', 'Nyeri atau terasa penuh di payudara', 'Perut kembung dan nafsu makan berubah'], neededTitle: 'Apa yang Dibutuhkan', needed: ['Sediakan kompres hangat bila mulai pegal/nyeri', 'Sabar mendengar keluh kesahnya tanpa menghakimi', 'Siapkan camilan atau minuman favoritnya'], badgeCls: 'bg-amber-100 text-amber-800', boxFeltCls: 'bg-amber-50/70 border-amber-200/80', boxNeedCls: 'bg-sagewarm-50/80 border-sagewarm-200/80', activeTabCls: 'bg-amber-500 text-white shadow-sm' },
+        haid: { label: 'Saat Haid', feltTitle: 'Apa yang Dirasakan', felt: ['Kram perut bagian bawah & nyeri pinggang', 'Energi rendah dan tubuh terasa lemas', 'Lebih mudah mengantuk & butuh istirahat ekstra'], neededTitle: 'Apa yang Dibutuhkan', needed: ['Ambil alih tugas rumah agar ia bisa beristirahat', 'Sediakan minuman hangat atau kompres perut', 'Beri ruang istirahat yang tenang dan nyaman'], badgeCls: 'bg-rose-100 text-rose-700', boxFeltCls: 'bg-rose-50/70 border-rose-200/80', boxNeedCls: 'bg-sagewarm-50/80 border-sagewarm-200/80', activeTabCls: 'bg-rose-500 text-white shadow-sm' },
+        pemulihan: { label: 'Sesudah Haid', feltTitle: 'Apa yang Dirasakan', felt: ['Energi mulai naik dan tubuh terasa lebih segar', 'Suasana hati lebih stabil & positif', 'Lebih bersemangat untuk beraktivitas'], neededTitle: 'Apa yang Dibutuhkan', needed: ['Ajak jalan santai atau olahraga ringan bersama', 'Beri pujian tulus dan apresiasi kecil', 'Rencanakan waktu berkualitas (quality time) berdua'], badgeCls: 'bg-emerald-100 text-emerald-700', boxFeltCls: 'bg-emerald-50/70 border-emerald-200/80', boxNeedCls: 'bg-sagewarm-50/80 border-sagewarm-200/80', activeTabCls: 'bg-sagewarm-500 text-white shadow-sm' }
+      };
+      const guide = phaseGuides[selectedGuideKey];
+      const isCurrentSelected = info.hasData && selectedGuideKey === key;
+      const qtMap = { haid: 'Nonton film santai di rumah, rebahan bareng, hindari jadwal padat.', pms: 'Makan malam tenang di tempat favorit tanpa terlalu banyak keramaian.', pemulihan: 'Waktu terbaik untuk jalan santai, olahraga ringan, atau kencan di luar!' };
+      const valText = getValidationQuote(key);
+
+      return `<div class="space-y-4 fade-in">
+        ${state.sensitiveMode ? `
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 shadow-sm flex items-start gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-cloud-sun"></i></div>
+            <div>
+              <h3 class="text-xs font-extrabold text-amber-900">Mode Sensitif Aktif</h3>
+              <p class="text-[11px] text-amber-800 leading-relaxed mt-0.5">Pasangan lagi butuh hari yang tenang & penuh pengertian. Sebaiknya dengarkan dengan lembut, jaga nada bicara, dan tunda topik berat dulu hari ini.</p>
+            </div>
+          </div>
+        ` : ''}
+
+        ${femaleAcks.length > 0 ? femaleAcks.map(a => `
+          <div class="bg-rose-50 border-2 border-rose-200 rounded-3xl p-4 shadow-sm space-y-2 fade-in">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600"><i class="fa-solid fa-check-double mr-1"></i> Sudah Dibaca Pasangan • ${a.time}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-rose-600 border border-rose-200">${a.msgTitle}</span>
+            </div>
+            <p class="text-xs text-stone-800 font-medium leading-relaxed bg-white/80 p-3 rounded-2xl">"${a.reply}"</p>
+            <button onclick="dismissFemaleAck('${a.id}')" class="w-full py-2 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white text-[11px] font-bold">Oke, Tutup</button>
+          </div>
+        `).join('') : ''}
+
+        ${(state.privacy.shareNotificationsAndPing && activePings.length > 0) ? activePings.map(p => `<div class="bg-rose-50 border-2 border-rose-300 rounded-3xl p-4 shadow-md space-y-2.5">
+          <div class="flex items-center gap-2.5"><span class="w-10 h-10 rounded-2xl ${p.iconCls || 'bg-rose-100 text-rose-600'} flex items-center justify-center"><i class="${p.icon}"></i></span><div><span class="text-[10px] font-bold text-rose-600">Sinyal Aktif • ${p.time}</span><h3 class="text-sm font-extrabold text-stone-800">${p.title}</h3></div></div>
+          <p class="text-xs text-stone-700 bg-white/80 p-2.5 rounded-xl">"${p.note}"</p>
+          <button onclick="resolvePing('${p.id}')" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold"><i class="fa-solid fa-check mr-1"></i> Siap, OTW / Selesai</button>
+        </div>`).join('') : ''}
+
+        ${state.privacy.sharePredictionAndPhase ? `<div class="bg-gradient-to-br ${cardBg} border rounded-3xl p-5 shadow-sm"><span class="text-[11px] font-bold uppercase tracking-wider text-sagewarm-600">Status Pasangan Hari Ini</span><h2 class="text-xl font-extrabold text-stone-800 mt-1">${statusHeading}</h2><p class="text-xs font-semibold text-stone-700 mt-1">${statusSub}</p>${(!info.isLate || state.privacy.shareLatePeriodStatus) ? `<p class="text-xs text-stone-500 mt-2 leading-relaxed">${info.phaseDesc}</p>` : ''}</div>` : `<div class="bg-white rounded-3xl p-5 border border-stone-200 text-center"><i class="fa-solid fa-lock text-2xl text-stone-300 mb-2"></i><p class="text-xs text-stone-500">Pasangan Anda memilih untuk tidak membagikan fase & prediksi siklus saat ini.</p></div>`}
+
+        ${(state.privacy.sharePregnancyTest && latestTest) ? `<div class="bg-teal-50 border border-teal-200 rounded-3xl p-4 shadow-sm"><span class="text-[10px] font-bold uppercase tracking-wider text-teal-700">Hasil Tes Kehamilan Dibagikan</span><p class="text-sm font-extrabold text-teal-900 mt-0.5">${latestTest.result} <span class="text-xs font-medium text-teal-700">(${formatDateID(latestTest.date)})</span></p>${latestTest.note ? `<p class="text-xs text-teal-800 mt-1 italic">"${latestTest.note}"</p>` : ''}</div>` : ''}
+
+        ${dict.length > 0 ? `<div class="bg-white rounded-3xl p-4 border border-sagewarm-200 shadow-sm space-y-2.5"><h3 class="text-sm font-bold text-stone-800"><i class="fa-solid fa-language text-sagewarm-600 mr-1.5"></i> Kamus "Bahasa Aku"</h3><div class="space-y-1.5">${dict.map(d => `<div class="p-2.5 rounded-xl bg-sagewarm-50 border border-sagewarm-100 text-xs"><p class="font-bold text-stone-800">"${d.trigger}"</p><p class="text-[11px] text-sagewarm-800 mt-0.5">= ${d.meaning}</p></div>`).join('')}</div></div>` : ''}
+
+        ${state.privacy.shareDailySymptoms ? `<div class="bg-white rounded-3xl p-4 border border-sagewarm-200 shadow-sm space-y-2.5"><div class="flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-stone-800"><i class="fa-solid fa-stethoscope text-sagewarm-600 mr-1.5"></i> Penanganan Hari Ini</h3><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sagewarm-100 text-sagewarm-700">Dari Catat Cepat</span></div>${dailyCareRecs.length === 0 ? `<p class="text-xs text-stone-400 bg-stone-50 border border-dashed border-stone-200 rounded-2xl p-3 text-center">Belum ada variabel Catat Cepat yang diisi hari ini.</p>` : `<div class="space-y-2">${dailyCareRecs.map(r => `<div class="p-3 rounded-2xl border ${r.boxCls} space-y-1"><div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold text-stone-800">${r.label}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${r.badgeCls}">${r.priority}</span></div><p class="text-[11px] text-stone-700 leading-relaxed">${r.action}</p></div>`).join('')}</div>`}</div>` : ''}
+
+        <div class="bg-white rounded-3xl p-4 border border-sagewarm-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-stone-800"><i class="fa-solid fa-paper-plane text-sagewarm-600 mr-1.5"></i> Aksi Manis Cepat</h3><span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sagewarm-100 text-sagewarm-700">${phaseLabel}</span></div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="sendSweetActionCopy('cek')" class="p-2.5 rounded-2xl bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-bold flex flex-col items-center gap-1"><i class="fa-solid fa-comment-dots text-sm"></i> Cek Kabar</button>
+            <button onclick="sendSweetActionCopy('beliin')" class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold flex flex-col items-center gap-1"><i class="fa-solid fa-mug-hot text-sm"></i> Beliin Sesuatu</button>
+            <button onclick="sendSweetActionCopy('pujian')" class="p-2.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-bold flex flex-col items-center gap-1"><i class="fa-solid fa-wand-magic-sparkles text-sm"></i> Pujian</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-sagewarm-200/80 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-stone-800 flex items-center gap-2"><i class="fa-solid fa-lightbulb text-amber-500"></i> Saran Dukungan Hari Ini</h3>${isCurrentSelected ? `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ${guide.badgeCls}">Fase Saat Ini</span>` : ''}</div>
+          <div class="grid grid-cols-3 gap-1 bg-stone-100 p-1 rounded-2xl">${['pms', 'haid', 'pemulihan'].map(k => { const g = phaseGuides[k]; const active = selectedGuideKey === k; const dotCurrent = info.hasData && k === key; return `<button onclick="selectPartnerGuideTab('${k}')" class="py-2 px-1.5 rounded-xl text-[10px] font-bold transition flex items-center justify-center gap-1 ${active ? g.activeTabCls : 'text-stone-500 hover:text-stone-700'}">${dotCurrent ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : 'bg-sagewarm-500'}"></span>` : ''}<span>${g.label}</span></button>`; }).join('')}</div>
+          <div class="space-y-3 fade-in">
+            <div class="p-3.5 rounded-2xl border ${guide.boxFeltCls}"><h4 class="text-[11px] font-extrabold text-stone-800 uppercase tracking-wide mb-2 flex items-center gap-1.5"><i class="fa-solid fa-heart-pulse text-rosewarm-500"></i> ${guide.feltTitle}</h4><ul class="space-y-1.5 text-xs text-stone-700">${guide.felt.map(item => `<li class="flex items-start gap-2"><span class="w-1.5 h-1.5 rounded-full bg-stone-400 mt-1.5 shrink-0"></span><span>${item}</span></li>`).join('')}</ul></div>
+            <div class="p-3.5 rounded-2xl border ${guide.boxNeedCls}"><h4 class="text-[11px] font-extrabold text-sagewarm-700 uppercase tracking-wide mb-2 flex items-center gap-1.5"><i class="fa-solid fa-hand-holding-heart text-sagewarm-600"></i> ${guide.neededTitle}</h4><ul class="space-y-2 text-xs text-stone-700">${guide.needed.map(item => `<li class="flex items-start gap-2 bg-white/80 p-2 rounded-xl border border-sagewarm-100"><i class="fa-solid fa-check text-sagewarm-600 mt-0.5 shrink-0"></i><span>${item}</span></li>`).join('')}</ul></div>
+          </div>
+        </div>
+
+        ${(state.privacy.shareComfortKit && hasComfortKit) ? `<div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2"><h3 class="text-sm font-bold text-stone-800 flex items-center gap-2"><i class="fa-solid fa-gift text-rosewarm-400"></i> Comfort Kit Favoritnya</h3><div class="text-xs text-stone-600 bg-stone-50 p-3 rounded-2xl border border-stone-100 space-y-1">${ck.snacks ? `<p><strong>Camilan:</strong> ${ck.snacks}</p>` : ''}${ck.drinks ? `<p><strong>Minuman:</strong> ${ck.drinks}</p>` : ''}${ck.padBrand ? `<p><strong>Pembalut:</strong> ${ck.padBrand}</p>` : ''}${ck.calming ? `<p><strong>Menenangkan:</strong> ${ck.calming}</p>` : ''}${ck.avoid ? `<p><strong>Hindari:</strong> ${ck.avoid}</p>` : ''}</div></div>` : ''}
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-bold text-stone-800"><i class="fa-solid fa-list-check text-emerald-600 mr-1.5"></i> Checklist Persiapan H-3</h3>
+          ${[['pad', `Cek stok pembalut${ck.padBrand ? ` (${ck.padBrand})` : ''}`], ['snack', `Siapkan camilan${ck.snacks ? ` (${ck.snacks})` : ''}`], ['drink', `Minuman hangat${ck.drinks ? ` (${ck.drinks})` : ''}`], ['compress', 'Kompres hangat / koyo']].map(([k, lbl]) => `<label class="flex items-center gap-2.5 text-xs text-stone-700 cursor-pointer"><input type="checkbox" ${state.prepChecklist[k] ? 'checked' : ''} onchange="toggleChecklist('${k}')" class="w-4 h-4 accent-sagewarm-500 rounded"><span class="${state.prepChecklist[k] ? 'line-through text-stone-400' : ''}">${lbl}</span></label>`).join('')}
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-bold text-stone-800"><i class="fa-solid fa-comments text-amber-500 mr-1.5"></i> Harus Ngomong Apa?</h3>
+          <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900"><strong>Ucapkan:</strong> "${valText}"</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="refreshValidationQuote()" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold"><i class="fa-solid fa-shuffle mr-1"></i> Ganti Kalimat</button>
+            <button onclick="copyText('${valText}', 'Kalimat disalin!')" class="py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-[11px] font-bold"><i class="fa-regular fa-copy mr-1"></i> Salin Kalimat</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-bold text-stone-800"><i class="fa-solid fa-calendar-days text-rosewarm-500 mr-1.5"></i> Rencana Quality Time</h3><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rosewarm-50 text-rosewarm-600">${phaseLabel}</span></div>
+          <div class="p-2.5 rounded-2xl bg-rosewarm-50/70 border border-rosewarm-100 text-[11px] text-stone-700"><strong class="text-rosewarm-600">Ide otomatis:</strong> ${qtMap[key]}</div>
+          <div class="space-y-2"><input id="qt-plan-input" type="text" placeholder="Tulis rencana (misal: makan malam berdua)..." class="w-full text-xs border border-stone-200 rounded-xl px-3 py-2"><div class="flex gap-2"><input id="qt-plan-date" type="date" class="flex-1 text-xs border border-stone-200 rounded-xl px-3 py-2"><button onclick="addQualityTimePlan()" class="px-4 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white text-xs font-bold">Simpan</button></div></div>
+          ${(state.qualityTimePlans || []).length > 0 ? `<div class="space-y-1.5 pt-1">${state.qualityTimePlans.map(qt => `<div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2 text-xs"><div><p class="font-semibold text-stone-800">${qt.text}</p>${qt.date ? `<p class="text-[10px] text-stone-500">${formatDateID(qt.date)}</p>` : ''}</div><button onclick="deleteQualityTimePlan('${qt.id}')" class="text-stone-400 hover:text-red-500 shrink-0"><i class="fa-solid fa-trash-can"></i></button></div>`).join('')}</div>` : ''}
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-bold text-stone-800"><i class="fa-solid fa-book-open text-sagewarm-600 mr-1.5"></i> Jurnal Rahasia Pasangan</h3>
+          <div class="flex gap-2"><input id="partner-note-input" type="text" placeholder="Catat hal yang bikin dia senang..." class="flex-1 text-xs border border-stone-200 rounded-xl px-3 py-2"><button onclick="addPartnerNote()" class="px-3 rounded-xl bg-sagewarm-500 text-white text-xs font-bold">Simpan</button></div>
+          ${(state.partnerNotes || []).map(n => `<div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between text-xs"><span>${n.text}</span><button onclick="deletePartnerNote('${n.id}')" class="text-stone-400 hover:text-red-500"><i class="fa-solid fa-trash-can"></i></button></div>`).join('')}
+        </div>
+      </div>`;
+    }
+
+    function renderPartnerSettings() {
+      return `<div class="space-y-4 fade-in">
+        <div class="bg-white rounded-3xl p-4 border border-sagewarm-200 shadow-sm space-y-2">
+          <h3 class="text-sm font-bold text-stone-800">Status Koneksi</h3>
+          <p class="text-xs text-stone-500">Kode Tautan: <strong>${state.partnerCode}</strong></p>
+          <button onclick="state.partnerConnected = !state.partnerConnected; saveState(); render();" class="w-full py-2.5 rounded-xl bg-sagewarm-500 text-white text-xs font-bold">${state.partnerConnected ? 'Putus Tautan' : 'Hubungkan Kembali'}</button>
+        </div>
+        <div class="bg-white rounded-3xl p-4 border border-sagewarm-200 shadow-sm flex items-center justify-between">
+          <div><h3 class="text-xs font-bold text-stone-800">Notifikasi Dukungan</h3><p class="text-[11px] text-stone-500">Pengingat H-3 & sinyal "Aku Butuh..."</p></div>
+          <button onclick="state.partnerNotifyEnabled = !state.partnerNotifyEnabled; saveState(); showToast(state.partnerNotifyEnabled ? 'Notifikasi aktif' : 'Notifikasi nonaktif'); render();" class="w-11 h-6 rounded-full transition relative ${state.partnerNotifyEnabled ? 'bg-sagewarm-500' : 'bg-stone-300'}"><span class="w-4 h-4 rounded-full bg-white absolute top-1 transition ${state.partnerNotifyEnabled ? 'left-6' : 'left-1'}"></span></button>
+        </div>
+        <div class="bg-sagewarm-50 rounded-3xl p-4 border border-sagewarm-200 text-xs text-sagewarm-700 leading-relaxed"><strong>Privasi Terjaga:</strong> Perempuan memegang kendali penuh atas apa yang dibagikan di sini—termasuk status telat haid dan hasil tes kehamilan—dan dapat mengubah izin kapan saja.</div>
+      </div>`;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { render(); });
+  </script>
+</body>
+</html>
